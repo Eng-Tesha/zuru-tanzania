@@ -1,0 +1,122 @@
+# Local/staging stack: API + Postgres + the notification worker.
+#
+#   docker compose up --build          run the stack
+#   docker compose run --rm migrate    apply migrations (also runs on api boot)
+#   docker compose run --rm seed       demo data
+#   docker compose run --rm notify     drain the notification queue once
+#
+# Secrets below are development placeholders. Real deployments must supply them
+# from the host environment or a secret manager, never from this file.
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-zuru}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    healthcheck:
+      # The API waits for this, so it never starts against a half-ready database.
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ${POSTGRES_DB:-zuru}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-zuru}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET (32+ chars)}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET (32+ chars)}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-webhook-secret}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-mock}
+      PAYMENT_REFUND_MODE: ${PAYMENT_REFUND_MODE:-manual}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:4000}
+      UPLOAD_DIR: /app/uploads
+      # Mail
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-json}
+      MAIL_LINK_BASE_URL: ${MAIL_LINK_BASE_URL:-}
+      MAIL_OUTBOX_FILE: /app/uploads/mail-outbox.jsonl
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Zuru Tanzania <no-reply@zuru.co.tz>}
+      # Payments
+      PESAPAL_CONSUMER_KEY: ${PESAPAL_CONSUMER_KEY:-}
+      PESAPAL_CONSUMER_SECRET: ${PESAPAL_CONSUMER_SECRET:-}
+      PESAPAL_ENV: ${PESAPAL_ENV:-sandbox}
+      PESAPAL_CALLBACK_URL: ${PESAPAL_CALLBACK_URL:-}
+      PESAPAL_RETURN_URL: ${PESAPAL_RETURN_URL:-}
+    volumes:
+      # Named volume, not a bind mount: uploads must survive `docker compose down`.
+      - uploads:/app/uploads
+    ports:
+      - "${API_PORT:-4000}:4000"
+
+  # Separate worker so a slow or wedged mail transport cannot consume the API's
+  # event loop. NOTIFICATIONS_INLINE=false stops the API from also draining.
+  notify:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "src/modules/notifications/worker.js", "--watch"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-zuru}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET}
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-json}
+      MAIL_OUTBOX_FILE: /app/uploads/mail-outbox.jsonl
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-Zuru Tanzania <no-reply@zuru.co.tz>}
+      MAIL_LINK_BASE_URL: ${MAIL_LINK_BASE_URL:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:4000}
+      NOTIFY_INTERVAL_MS: ${NOTIFY_INTERVAL_MS:-30000}
+    volumes:
+      - uploads:/app/uploads
+    restart: unless-stopped
+
+  # One-shot helpers. Not started by `up`; run explicitly, e.g.
+  #   docker compose run --rm migrate
+  migrate:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "src/db/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-zuru}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-access-secret-change-me-32-chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-me-32-chars}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-webhook-secret}
+
+  seed:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "src/db/seed.js"]
+    environment:
+      DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-zuru}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dev-access-secret-change-me-32-chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dev-refresh-secret-change-me-32-chars}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-dev-webhook-secret}
+
+volumes:
+  db-data:
+  uploads:

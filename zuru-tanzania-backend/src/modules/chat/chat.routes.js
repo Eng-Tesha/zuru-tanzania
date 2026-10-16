@@ -1,0 +1,79 @@
+const router = require('express').Router();
+const { z } = require('zod');
+const AppError = require('../../utils/AppError');
+const validate = require('../../middleware/validate');
+const { requireAuth, optionalAuth } = require('../../middleware/auth');
+const chatService = require('./chat.service');
+
+const messageSchema = z.object({
+  conversationId: z.string().uuid().optional(),
+  message: z.string().trim().min(1).max(4000),
+  messages: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().trim().min(1).max(4000),
+  })).max(40).optional(),
+}).refine((v) => v.message || (v.messages && v.messages.length), {
+  message: 'Either a single message or message history is required',
+});
+
+// POST /api/chat — send a message, get an AI reply
+router.post('/', optionalAuth, validate({ body: messageSchema }), async (req, res) => {
+  const { conversationId, message, messages } = req.body;
+  const userId = req.user?.id || null;
+
+  let convoId = conversationId;
+  if (!convoId) {
+    const convo = await chatService.createConversation(userId, message.slice(0, 80));
+    convoId = convo.id;
+  }
+
+  // Persist the user's message
+  await chatService.saveMessage({ conversationId: convoId, userId, role: 'user', content: message });
+
+  // Build the history to send to the model: last message + any client-supplied history
+  const history = messages && messages.length
+    ? messages.slice(-40)
+    : [{ role: 'user', content: message }];
+
+  const result = await chatService.chat({
+    messages: history,
+    userId,
+    conversationId: convoId,
+  });
+
+  // Persist the assistant's reply
+  await chatService.saveMessage({ conversationId: convoId, userId, role: 'assistant', content: result.content });
+
+  res.json({
+    data: {
+      conversationId: convoId,
+      reply: result.content,
+      usage: result.usage,
+    },
+  });
+});
+
+// GET /api/chat/conversations — list the user's conversations
+router.get('/conversations', requireAuth, async (req, res) => {
+  const convos = await chatService.listConversations(req.user.id);
+  res.json({ data: convos });
+});
+
+// DELETE /api/chat/conversations/:id — delete a conversation
+router.delete('/conversations/:id', requireAuth, async (req, res) => {
+  await chatService.deleteConversation(req.params.id, req.user.id);
+  res.status(204).end();
+});
+
+// GET /api/chat/health — is the AI configured?
+router.get('/health', (_req, res) => {
+  res.json({
+    data: {
+      enabled: require('../../config/env').ai.enabled,
+      configured: !!require('../../config/env').ai.apiKey,
+      model: require('../../config/env').ai.model,
+    },
+  });
+});
+
+module.exports = router;

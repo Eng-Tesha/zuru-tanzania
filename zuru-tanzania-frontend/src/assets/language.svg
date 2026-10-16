@@ -1,0 +1,9 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='900' height='600' viewBox='0 0 900 600'>
+  <rect width='900' height='600' fill='#0f172a'/>
+  <circle cx='450' cy='290' r='150' fill='none' stroke='#334155' stroke-width='12'/>
+  <circle cx='450' cy='290' r='150' fill='#1e293b' stroke='#334155' stroke-width='4' stroke-dasharray='8 6'/>
+  <path d='M 260 380 Q 360 430 470 400 Q 560 370 620 430 Q 470 470 340 450 Q 240 435 260 380 Z' fill='#334155'/>
+  <path d='M 200 290 Q 300 260 400 280 Q 500 300 560 380 Q 420 310 320 300 Q 250 292 200 290 Z' fill='#475569'/>
+  <circle cx='420' cy='300' r='22' fill='#059669'/>
+  <text x='450' y='560' text-anchor='middle' fill='#fff' font-size='34' font-weight='800' font-family='system-ui' opacity='.9'>LANGUAGES</text>
+</svg>

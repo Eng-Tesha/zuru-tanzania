@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { DestCard } from './Home.jsx';
+import api from '../api/client';
+import { PageLoader, EmptyState, Input } from '../components/ui.jsx';
+
+export default function Destinations() {
+  const [destinations, setDestinations] = useState([]);
+  const [regions, setRegions] = useState([]);
+  const [region, setRegion] = useState('');
+  const [q, setQ] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get('/destinations/regions').then((r) => setRegions(r.data.data)).catch(() => {});
+    api.get('/destinations', { params: { limit: 60, q: q || undefined } })
+      .then((r) => setDestinations(r.data.data))
+      .catch(() => setDestinations([]));
+    setLoading(false);
+  }, [q]);
+
+  const filtered = destinations.filter((d) => !region || d.region === region);
+
+  return (
+    <div className="px-6 md:px-14 py-12 max-w-7xl mx-auto">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display font-bold text-3xl md:text-4xl">Destinations</h1>
+          <p className="text-sm text-muted mt-1">Parks, beaches, mountains and heritage cities across Tanzania.</p>
+        </div>
+        <Link to="/" className="text-sm font-semibold text-gp hover:underline">← Home</Link>
+      </div>
+
+      <div className="flex flex-wrap gap-3 mt-6 items-end">
+        <div className="w-64">
+          <Input
+            label="Search"
+            placeholder="e.g. Serengeti, Zanzibar…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <div className="w-44">
+          <select
+            className="w-full border border-line rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-gp"
+            value={region}
+            onChange={(e) => setRegion(e.target.value)}
+          >
+            <option value="">All regions</option>
+            {regions.map((r) => <option key={r.region} value={r.region}>{r.region} ({r.count})</option>)}
+          </select>
+        </div>
+      </div>
+
+      {loading ? (
+        <PageLoader />
+      ) : filtered.length === 0 ? (
+        <EmptyState title="No destinations found" hint="Try a different region or search term." />
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+          {filtered.map((d) => (
+            <DestCard key={d.id} d={d} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,13 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='900' height='600' viewBox='0 0 900 600'>
+  <rect width='900' height='600' fill='#0f172a'/>
+  <circle cx='450' cy='300' r='190' fill='none' stroke='#334155' stroke-width='12'/>
+  <circle cx='450' cy='300' r='150' fill='#1e293b' stroke='#334155' stroke-width='12'/>
+  <circle cx='450' cy='300' r='110' fill='#334155'/>
+  <circle cx='450' cy='160' r='10' fill='#f59e0b'/>
+  <circle cx='330' cy='250' r='9' fill='#16a34a'/>
+  <circle cx='570' cy='350' r='9' fill='#16a34a'/>
+  <circle cx='540' cy='150' r='9' fill='#16a34a'/>
+  <circle cx='360' cy='430' r='9' fill='#16a34a'/>
+  <rect x='380' y='420' width='140' height='40' rx='10' fill='#16a34a' stroke='#059669' stroke-width='4'/>
+  <text x='450' y='560' text-anchor='middle' fill='#fff' font-size='34' font-weight='800' font-family='system-ui' opacity='.9'>OFFLINE</text>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='900' height='600' viewBox='0 0 900 600'>
+  <rect width='900' height='600' fill='#0f172a'/>
+  <rect x='120' y='90' width='660' height='420' rx='28' fill='#1e293b' stroke='#334155' stroke-width='10'/>
+  <rect x='180' y='150' width='540' height='300' rx='18' fill='#334155' stroke='#475569' stroke-width='6'/>
+  <line x1='240' y1='230' x2='660' y2='230' stroke='#94a3b8' stroke-width='8'/>
+  <line x1='240' y1='300' x2='660' y2='300' stroke='#94a3b8' stroke-width='8'/>
+  <line x1='240' y1='370' x2='420' y2='370' stroke='#94a3b8' stroke-width='8'/>
+  <circle cx='300' cy='190' r='34' fill='#f59e0b'/>
+  <text x='300' y='196' text-anchor='middle' fill='#fff' font-size='34' font-weight='800' font-family='system-ui'>Plan</text>
+  <circle cx='300' cy='190' r='34' fill='none' stroke='#f59e0b' stroke-width='6' stroke-dasharray='4 6'/>
+  <circle cx='540' cy='320' r='34' fill='#16a34a'/>
+  <text x='540' y='326' text-anchor='middle' fill='#fff' font-size='34' font-weight='800' font-family='system-ui'>Go</text>
+  <circle cx='540' cy='320' r='34' fill='none' stroke='#16a34a' stroke-width='6' stroke-dasharray='4 6'/>
+</svg>

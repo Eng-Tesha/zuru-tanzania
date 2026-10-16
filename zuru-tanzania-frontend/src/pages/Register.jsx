@@ -1,0 +1,148 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { apiErrorMessage } from '../api/client';
+import { Alert } from '../components/ui.jsx';
+import GoogleButton from '../components/GoogleButton.jsx';
+
+const fieldClass =
+  'w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-muted/60 focus:border-gp focus:ring-2 focus:ring-gp/15';
+
+const labelClass = 'mb-1.5 block text-sm font-semibold text-ink';
+
+export default function Register() {
+  const { register, loginWithGoogle } = useAuth();
+  const navigate = useNavigate();
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      await register(form);
+      navigate('/');
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not create your account'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogle = async (credential) => {
+    setError('');
+    try {
+      await loginWithGoogle(credential);
+      navigate('/');
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Google sign-up failed'));
+    }
+  };
+
+  return (
+    <div className="flex min-h-[calc(100vh-72px)] items-center justify-center bg-cream px-4 py-12">
+      <div className="fade-up w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+        <form onSubmit={submit}>
+          {/* Header */}
+          <div className="flex items-start justify-between gap-4 px-6 pt-6">
+            <div>
+              <h1 className="font-display text-base font-bold">Create your account</h1>
+              <p className="mt-1 text-sm text-muted">
+                Enter your details below to start planning your Tanzania trip
+              </p>
+            </div>
+            <Link
+              to="/login"
+              className="shrink-0 pt-0.5 text-sm font-semibold text-ink hover:underline"
+            >
+              Login
+            </Link>
+          </div>
+
+          {/* Fields */}
+          <div className="space-y-5 px-6 py-6">
+            <div>
+              <label htmlFor="name" className={labelClass}>
+                Full name
+              </label>
+              <input
+                id="name"
+                type="text"
+                required
+                autoComplete="name"
+                placeholder="John Doe"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className={fieldClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="email" className={labelClass}>
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="m@example.com"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className={fieldClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="phone" className={labelClass}>
+                Phone (Tanzanian)
+              </label>
+              <input
+                id="phone"
+                type="tel"
+                autoComplete="tel"
+                placeholder="07XX XXX XXX"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className={fieldClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className={labelClass}>
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                className={fieldClass}
+              />
+              <p className="mt-1.5 text-xs text-muted">At least 8 characters.</p>
+            </div>
+
+            {error && <Alert>{error}</Alert>}
+          </div>
+
+          {/* Actions */}
+          <div className="space-y-2.5 border-t border-line bg-cream/60 px-6 py-6">
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full cursor-pointer rounded-lg bg-gp px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gm disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {busy ? 'Creating…' : 'Create account'}
+            </button>
+            <GoogleButton onCredential={handleGoogle} text="signup_with" />
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

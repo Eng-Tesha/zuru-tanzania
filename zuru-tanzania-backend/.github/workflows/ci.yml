@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Cancel superseded runs on the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: zuru_test
+        ports: ['5432:5432']
+        # Waiting for a healthy database is what keeps migrations from racing the
+        # container's own init.
+        options: >-
+          --health-cmd "pg_isready -U postgres -d zuru_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/zuru_test
+      # Committed placeholder secrets: CI validates behaviour, never real secrets.
+      JWT_ACCESS_SECRET: ci-access-secret-at-least-32-characters-long
+      JWT_REFRESH_SECRET: ci-refresh-secret-at-least-32-characters-long
+      PAYMENT_PROVIDER: mock
+      PAYMENT_WEBHOOK_SECRET: ci-webhook-secret
+      MAIL_TRANSPORT: json
+      MAIL_OUTBOX_FILE: /tmp/ci-mail-outbox.jsonl
+      LOG_FORMAT: json
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Migrate
+        run: npm run migrate
+
+      - name: Seed
+        run: npm run seed
+
+      - name: Test
+        run: npm test
+
+      - name: Notification worker smoke test
+        # The worker is a separate entry point; assert it runs and drains cleanly.
+        run: node src/modules/notifications/worker.js --stats
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Build only: catches a broken Dockerfile or a missing COPY before deploy.
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: zuru-backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

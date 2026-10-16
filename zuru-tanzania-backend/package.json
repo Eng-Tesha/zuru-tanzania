@@ -1,0 +1,37 @@
+{
+  "name": "zuru-tanzania-backend",
+  "version": "0.1.0",
+  "description": "REST API for Zuru Tanzania - tourism & travel booking platform",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "migrate": "node src/db/migrate.js",
+    "seed": "node src/db/seed.js",
+    "notify": "node src/modules/notifications/worker.js",
+    "openapi": "node scripts/build-openapi.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "lint": "node --check src/app.js && node --check src/server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.5",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.0",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.12.1",
+    "openai": "^4.78.0",
+    "multer": "^2.4.0",
+    "pg": "^8.23.1",
+    "slugify": "^1.6.9",
+    "zod": "^4.6.5"
+  }
+}
