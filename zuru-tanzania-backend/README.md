@@ -5,7 +5,7 @@ Tourism & travel booking API (Node.js, Express 5, PostgreSQL). See `PROGRESS.md`
 ## Quick start
 ```bash
 cp .env.example .env
-npm ci            # npm install hits an openai@4 / zod@4 peer conflict
+npm ci
 npm run migrate
 npm run seed      # demo data (dev only)
 npm run dev       # http://localhost:4000

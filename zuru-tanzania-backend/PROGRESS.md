@@ -57,7 +57,7 @@ Assumption made at kickoff: "Zuru Tanzania" = tourism & travel booking (safaris,
 ## Running it
 ```bash
 cp .env.example .env            # set DATABASE_URL + secrets
-npm ci                          # npm install fails on openai@4 vs zod@4 peer resolution
+npm ci
 npm run migrate && npm run seed # seed creates demo accounts (dev only, see below)
 npm run dev                     # http://localhost:4000, health at /health
 DATABASE_URL=postgres://.../zuru_test npm test   # use a throwaway DB!
@@ -84,4 +84,4 @@ Kenya-only flow (M-Pesa Daraja): `POST /api/payments` sends an STK Push (provide
 ## Environment notes
 - The original build sandbox had Postgres 16 (`pg_ctlcluster 16 main start`, user `postgres`/`postgres`, test DB `zuru_test`).
 - As of 2026-12-17 this Windows dev machine has no local PostgreSQL or Docker, so DB-backed tests/migrations were not run here; `require('./src/app')` loads cleanly. Use CI or `docker compose up` for a real DB.
-- On Windows PowerShell use `npm.cmd` (execution policy blocks `npm.ps1`); `npm ci` is required because `openai@4` declares peerOptional zod 3 while the project uses zod 4.
+- On Windows PowerShell use `npm.cmd` (execution policy blocks `npm.ps1`). `openai` was upgraded to v6 so npm 10 (Node 22 / CI / Docker / Render) resolves `npm ci` cleanly with zod 4.

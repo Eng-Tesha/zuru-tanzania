@@ -29,7 +29,7 @@ A Tanzanian tourism and travel booking platform. The repository contains two app
 ```bash
 cd zuru-tanzania-backend
 cp .env.example .env          # set DATABASE_URL and secrets
-npm ci                        # use npm ci (openai@4 peer resolution)
+npm ci
 npm run migrate && npm run seed
 npm run dev                   # http://localhost:4000, health at /health
 ```
