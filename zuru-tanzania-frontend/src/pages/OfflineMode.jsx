@@ -1,17 +1,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
+import { useLanguage } from '../lib/i18n.jsx';
 import { Button, Card } from '../components/ui.jsx';
 import offlineImg from '../assets/offline.svg?url';
 
-const offlineBanner = {
-  src: offlineImg,
-  alt: 'Offline access — app cached pages',
-  label: 'Offline access',
-  caption: 'The app caches what you have seen on this device, so you can still open these pages without a signal.',
-};
-
 export default function OfflineMode() {
+  const { t } = useLanguage();
   const [online, setOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [fetched, setFetched] = useState(false);
   const [tours, setTours] = useState([]);
@@ -61,13 +56,13 @@ export default function OfflineMode() {
     <div>
       <section className="px-6 md:px-14 pt-14 pb-10">
         <div className="max-w-4xl mx-auto">
-          <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-3">Offline access</h1>
+          <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-3">{t('offline.title')}</h1>
           <div className="relative rounded-2xl overflow-hidden bg-[#0f172a] shadow-sm">
-            <img src={offlineBanner.src} alt={offlineBanner.alt} className="w-full h-[280px] object-cover" />
+            <img src={offlineImg} alt={t('offline.alt')} className="w-full h-[280px] object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/70 to-transparent" />
             <div className="absolute inset-0 px-6 md:px-14 pt-16 pb-8 text-white">
-              <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-3">{offlineBanner.label}</h1>
-              <p className="text-sm text-muted mb-8 max-w-2xl">{offlineBanner.caption}</p>
+              <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-3">{t('offline.title')}</h1>
+              <p className="text-sm text-muted mb-8 max-w-2xl">{t('offline.caption')}</p>
             </div>
           </div>
 
@@ -78,49 +73,47 @@ export default function OfflineMode() {
                   {online ? '🟢' : '🔴'}
                 </div>
                 <div>
-                  <div className="font-display font-semibold text-xl">{online ? 'Online' : 'Offline'}</div>
+                  <div className="font-display font-semibold text-xl">{online ? t('offline.online') : t('offline.offline')}</div>
                   <div className={`text-xs ${online ? 'text-green-700' : 'text-red-600'}`}>
-                    {online ? 'Connection restored' : 'Working without a signal'}
+                    {online ? t('offline.restored') : t('offline.no_signal')}
                   </div>
                 </div>
               </div>
               <p className="text-xs text-muted mt-3">
-                {online
-                  ? 'Cached pages will continue to load. New visits will be stored for later.'
-                  : 'The app is using the last synced cache. Refresh the page if your connection returns.'}
+                {online ? t('offline.online_hint') : t('offline.offline_hint')}
               </p>
             </Card>
 
             <Card>
-              <h2 className="font-display font-semibold text-xl mb-3">Quick access</h2>
+              <h2 className="font-display font-semibold text-xl mb-3">{t('offline.quick_access')}</h2>
               {fetched ? (
                 <div className="space-y-2">
                   {tours.length === 0 ? (
-                    <p className="text-sm text-muted">No cached destinations yet.</p>
+                    <p className="text-sm text-muted">{t('offline.no_cached')}</p>
                   ) : (
                     <div className="space-y-2">
-                      {tours.map((t) => (
-                        <div key={t.id} className="flex items-center justify-between border border-line rounded-xl px-4 py-3">
+                      {tours.map((tour) => (
+                        <div key={tour.id} className="flex items-center justify-between border border-line rounded-xl px-4 py-3">
                           <div>
-                            <div className="font-semibold text-sm">{t.title}</div>
-                            <div className="text-xs text-muted">{t.destination?.name}</div>
+                            <div className="font-semibold text-sm">{tour.title}</div>
+                            <div className="text-xs text-muted">{tour.destination?.name}</div>
                           </div>
-                          <span className="text-sm text-gm font-semibold">{t.priceTzs} TZS</span>
+                          <span className="text-sm text-gm font-semibold">{tour.priceTzs} TZS</span>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
               ) : (
-                <p className="text-sm text-muted">Loading cached data…</p>
+                <p className="text-sm text-muted">{t('offline.loading')}</p>
               )}
-              <Button variant="outline" onClick={refresh} disabled={busy}>{busy ? 'Refreshing…' : 'Refresh cache'}</Button>
+              <Button variant="outline" onClick={refresh} disabled={busy}>{busy ? t('offline.refreshing') : t('offline.refresh')}</Button>
             </Card>
           </div>
 
           <div className="mt-8 text-center">
             <Button as={Link} to="/safety" variant="outline">
-              🛡️ Safety hub
+              {t('common.safety_hub')}
             </Button>
           </div>
         </div>

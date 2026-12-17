@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { apiErrorMessage } from '../api/client';
+import { useLanguage } from '../lib/i18n.jsx';
 import { Button, Input, Select, Alert, PageLoader, EmptyState } from '../components/ui.jsx';
 
 const CABINS = [
-  { value: '', label: 'Any cabin' },
-  { value: 'economy', label: 'Economy' },
-  { value: 'business', label: 'Business' },
-  { value: 'first', label: 'First' },
+  { value: '', labelKey: 'flights.cabin_any' },
+  { value: 'economy', labelKey: 'flights.cabin_economy' },
+  { value: 'business', labelKey: 'flights.cabin_business' },
+  { value: 'first', labelKey: 'flights.cabin_first' },
 ];
 
 const EMPTY_FORM = { origin: '', destination: '', departureDate: '', cabin: '', maxPrice: '' };
@@ -16,6 +17,7 @@ const PAGE_SIZE = 10;
 const formatDate = (d) => (d ? String(d).slice(0, 10) : '');
 
 export default function Flights() {
+  const { t } = useLanguage();
   const [form, setForm] = useState(EMPTY_FORM);
   const [filters, setFilters] = useState(EMPTY_FORM);
   const [page, setPage] = useState(1);
@@ -64,13 +66,13 @@ export default function Flights() {
           key,
           flights: [],
           meta: null,
-          error: apiErrorMessage(err, 'Could not search flights'),
+          error: apiErrorMessage(err, t('flights.load_error')),
         });
       });
     return () => {
       alive = false;
     };
-  }, [page, filters]);
+  }, [page, filters, t]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -99,55 +101,55 @@ export default function Flights() {
     <main className="mx-auto min-h-screen max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8">
         <Link to="/" className="text-sm font-medium text-green-700 hover:underline">
-          ← Back to Home
+          {t('common.back_home')}
         </Link>
-        <h1 className="mt-5 text-3xl font-bold tracking-tight text-gray-900">Find Flights</h1>
+        <h1 className="mt-5 text-3xl font-bold tracking-tight text-gray-900">{t('flights.title')}</h1>
         <p className="mt-3 max-w-2xl text-gray-600">
-          Search flight offers into, out of and across Tanzania.
+          {t('flights.subtitle')}
         </p>
       </div>
 
       <form onSubmit={submit} className="mb-8 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
           <Input
-            label="From"
-            placeholder="e.g. DAR"
+            label={t('flights.from')}
+            placeholder={t('flights.from_placeholder')}
             maxLength={10}
             value={form.origin}
             onChange={(e) => setForm({ ...form, origin: e.target.value })}
           />
           <Input
-            label="To"
-            placeholder="e.g. ZNZ"
+            label={t('flights.to')}
+            placeholder={t('flights.to_placeholder')}
             maxLength={10}
             value={form.destination}
             onChange={(e) => setForm({ ...form, destination: e.target.value })}
           />
           <Input
-            label="Departure date"
+            label={t('flights.departure_date')}
             type="date"
             value={form.departureDate}
             onChange={(e) => setForm({ ...form, departureDate: e.target.value })}
           />
           <Select
-            label="Cabin"
+            label={t('flights.cabin')}
             value={form.cabin}
             onChange={(e) => setForm({ ...form, cabin: e.target.value })}
           >
-            {CABINS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+            {CABINS.map((c) => <option key={c.value} value={c.value}>{t(c.labelKey)}</option>)}
           </Select>
           <Input
-            label="Max price"
+            label={t('flights.max_price')}
             type="number"
             min="0"
-            placeholder="Any"
+            placeholder={t('flights.any')}
             value={form.maxPrice}
             onChange={(e) => setForm({ ...form, maxPrice: e.target.value })}
           />
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Button type="submit">Search flights</Button>
-          <Button type="button" variant="outline" onClick={reset}>Clear</Button>
+          <Button type="submit">{t('flights.search_btn')}</Button>
+          <Button type="button" variant="outline" onClick={reset}>{t('flights.clear')}</Button>
         </div>
       </form>
 
@@ -156,7 +158,7 @@ export default function Flights() {
       ) : error ? (
         <Alert>{error}</Alert>
       ) : !flights || flights.length === 0 ? (
-        <EmptyState title="No flights found" hint="Try a different route, date or cabin." />
+        <EmptyState title={t('flights.empty_title')} hint={t('flights.empty_hint')} />
       ) : (
         <>
           <div className="space-y-3">
@@ -168,7 +170,7 @@ export default function Flights() {
                       <span className="font-semibold text-gray-900">{f.airline}</span>
                       <span className="text-sm text-gray-500">{f.flightNumber}</span>
                       <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium capitalize text-gray-600">
-                        {f.cabin}
+                        {t(`flights.cabin_${f.cabin}`, f.cabin)}
                       </span>
                     </div>
                     <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-gray-800">
@@ -178,7 +180,7 @@ export default function Flights() {
                       </div>
                       <div className="text-center text-xs text-gray-500">
                         <div className="whitespace-nowrap">→ {f.duration}</div>
-                        <div>{f.stopsText}</div>
+                        <div>{f.stopsText === 'Non-stop' ? t('flights.nonstop') : f.stopsText}</div>
                       </div>
                       <div>
                         <div className="font-semibold">{f.arrival.time} · {f.arrival.airport}</div>
@@ -186,7 +188,7 @@ export default function Flights() {
                       </div>
                     </div>
                     <p className="mt-2 text-xs text-gray-500">
-                      Departs {formatDate(f.departure.date)} · Baggage: {f.baggage || '—'}
+                      {t('flights.departs')} {formatDate(f.departure.date)} · {t('flights.baggage')} {f.baggage || '—'}
                     </p>
                   </div>
                   <div className="text-right">
@@ -194,7 +196,7 @@ export default function Flights() {
                       {f.currency} {Number(f.price).toLocaleString()}
                     </div>
                     {f.available === false && (
-                      <div className="text-xs font-medium text-red-600">Unavailable</div>
+                      <div className="text-xs font-medium text-red-600">{t('flights.unavailable')}</div>
                     )}
                   </div>
                 </div>
@@ -209,15 +211,15 @@ export default function Flights() {
                 onClick={() => goToPage(meta.page - 1)}
                 className="cursor-pointer text-sm font-semibold text-green-700 disabled:cursor-not-allowed disabled:opacity-30"
               >
-                ← Prev
+                {t('tours.prev')}
               </button>
-              <span className="text-sm text-gray-500">Page {meta.page} of {meta.totalPages}</span>
+              <span className="text-sm text-gray-500">{t('common.page')} {meta.page} {t('common.of')} {meta.totalPages}</span>
               <button
                 disabled={meta.page >= meta.totalPages}
                 onClick={() => goToPage(meta.page + 1)}
                 className="cursor-pointer text-sm font-semibold text-green-700 disabled:cursor-not-allowed disabled:opacity-30"
               >
-                Next →
+                {t('tours.next')}
               </button>
             </div>
           )}

@@ -10,13 +10,13 @@ import './index.css';
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <LanguageProvider>
-        <ConfigProvider>
-          <AuthProvider>
+      <AuthProvider>
+        <LanguageProvider>
+          <ConfigProvider>
             <App />
-          </AuthProvider>
-        </ConfigProvider>
-      </LanguageProvider>
+          </ConfigProvider>
+        </LanguageProvider>
+      </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

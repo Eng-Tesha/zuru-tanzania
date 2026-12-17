@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { apiErrorMessage } from '../api/client.js';
+import { useLanguage } from '../lib/i18n.jsx';
 
 // Stays directory: hotels, lodges, resorts, camps... Reads GET /api/hotels.
 export default function Hotels() {
+  const { t } = useLanguage();
   const [items, setItems] = useState([]);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
@@ -14,34 +16,34 @@ export default function Hotels() {
     api
       .get('/hotels', { params: q ? { q } : {} })
       .then(({ data }) => { if (alive) setItems(data.data || []); })
-      .catch((err) => { if (alive) setError(apiErrorMessage(err, 'Could not load stays')); })
+      .catch((err) => { if (alive) setError(apiErrorMessage(err, t('hotels.load_error'))); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [q]);
+  }, [q, t]);
 
   return (
     <main className="mx-auto min-h-screen max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8">
         <Link to="/" className="text-sm font-medium text-green-700 hover:underline">
-          ← Back to Home
+          {t('common.back_home')}
         </Link>
-        <h1 className="mt-5 text-3xl font-bold tracking-tight text-gray-900">Where to Stay</h1>
+        <h1 className="mt-5 text-3xl font-bold tracking-tight text-gray-900">{t('hotels.title')}</h1>
         <p className="mt-3 max-w-2xl text-gray-600">
-          Hotels, lodges, resorts, camps and apartments across Tanzania.
+          {t('hotels.subtitle')}
         </p>
         <input
           type="search"
           value={q}
           onChange={(e) => { setQ(e.target.value); setLoading(true); setError(''); }}
-          placeholder="Search stays by name or city…"
+          placeholder={t('hotels.search_placeholder')}
           className="mt-4 w-full max-w-md rounded-lg border border-gray-300 px-4 py-2.5 text-sm focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600"
         />
       </div>
 
-      {loading && <p className="text-gray-500">Loading stays…</p>}
+      {loading && <p className="text-gray-500">{t('hotels.loading')}</p>}
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!loading && !error && items.length === 0 && (
-        <p className="text-gray-500">No stays found{q ? ` for “${q}”` : ''}.</p>
+        <p className="text-gray-500">{q ? `${t('hotels.empty_for')} “${q}”.` : t('hotels.empty')}</p>
       )}
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -64,8 +66,8 @@ export default function Hotels() {
             <div className="mt-4 flex items-center justify-between">
               <span className="text-sm font-semibold text-green-700">
                 {h.pricePerNightTzs
-                  ? `TSh ${Number(h.pricePerNightTzs).toLocaleString()} / night`
-                  : 'Price on request'}
+                  ? `TSh ${Number(h.pricePerNightTzs).toLocaleString()} ${t('hotels.per_night')}`
+                  : t('hotels.price_on_request')}
               </span>
               {h.guestRating ? (
                 <span className="text-sm text-gray-600">★ {Number(h.guestRating).toFixed(1)}</span>

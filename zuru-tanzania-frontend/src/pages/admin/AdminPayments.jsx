@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import api, { apiErrorMessage, payments as paymentsApi } from '../../api/client';
 import { tzs, dateShort } from '../../lib/format';
+import { useLanguage } from '../../lib/i18n.jsx';
 import { Badge, Select, PageLoader, Alert, Button } from '../../components/ui.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 
@@ -8,6 +9,7 @@ const toneFor = { pending: 'warn', successful: 'success', failed: 'danger', refu
 
 export default function AdminPayments() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [payments, setPayments] = useState(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -21,8 +23,8 @@ export default function AdminPayments() {
     })
     .catch((err) => {
       setPayments([]);
-      setError(apiErrorMessage(err, 'Could not load payments'));
-    }), [status]);
+      setError(apiErrorMessage(err, t('admin.load_payments_error')));
+    }), [status, t]);
 
   useEffect(() => {
     if (user.role !== 'admin') return;
@@ -31,11 +33,11 @@ export default function AdminPayments() {
 
   const refund = async (p) => {
     const reason = window.prompt(
-      `Refund ${tzs(p.amount_tzs)} to ${p.phone || 'the customer'}? Optional reason:`,
+      `${t('admin.refund')} ${tzs(p.amount_tzs)} → ${p.phone || t('admin.the_customer')}? ${t('admin.optional_reason')}:`,
       ''
     );
     if (reason === null) return;
-    if (!window.confirm(`Confirm refund of ${tzs(p.amount_tzs)} for ${p.booking_reference}?`)) return;
+    if (!window.confirm(`${t('admin.confirm_refund')} ${tzs(p.amount_tzs)} ${t('common.for')} ${p.booking_reference}?`)) return;
 
     setRefundingId(p.id);
     setError(''); setInfo('');
@@ -43,35 +45,35 @@ export default function AdminPayments() {
       const { data } = await paymentsApi.refund(p.id, reason.trim() || undefined);
       setInfo(
         data?.alreadyRefunded
-          ? 'This payment was already refunded.'
-          : (data?.message || 'Refund processed.')
+          ? t('admin.already_refunded')
+          : (data?.message || t('admin.refund_processed'))
       );
       load();
     } catch (err) {
-      setError(apiErrorMessage(err, 'Could not refund this payment'));
+      setError(apiErrorMessage(err, t('admin.refund_error')));
     } finally {
       setRefundingId(null);
     }
   };
 
-  if (user.role !== 'admin') return <p className="text-sm text-muted">Only admins view all payments.</p>;
+  if (user.role !== 'admin') return <p className="text-sm text-muted">{t('admin.payments_admins_only')}</p>;
   if (!payments) return <PageLoader />;
 
   return (
     <div>
       <div className="w-52 mb-6">
         <Select
-          label="Filter by status"
+          label={t('admin.filter_status')}
           value={status}
           onChange={(e) => { setStatus(e.target.value); setError(''); setInfo(''); }}
         >
-          <option value="">All</option>
-          {['pending', 'successful', 'failed', 'refunded'].map((s) => <option key={s} value={s}>{s}</option>)}
+          <option value="">{t('admin.all')}</option>
+          {['pending', 'successful', 'failed', 'refunded'].map((s) => <option key={s} value={s}>{t(`payments.status_${s}`, s)}</option>)}
         </Select>
       </div>
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       {info && <div className="mb-4"><Alert tone="success">{info}</Alert></div>}
-      {payments.length === 0 ? <p className="text-sm text-muted">No payments.</p> : (
+      {payments.length === 0 ? <p className="text-sm text-muted">{t('admin.no_payments')}</p> : (
         <div className="space-y-2">
           {payments.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 border border-line rounded-xl px-4 py-3">
@@ -84,7 +86,7 @@ export default function AdminPayments() {
               <div className="flex items-center gap-3">
                 <div className="text-right">
                   <div className="font-semibold text-sm">{tzs(p.amount_tzs)}</div>
-                  <Badge tone={toneFor[p.status]}>{p.status}</Badge>
+                  <Badge tone={toneFor[p.status]}>{t(`payments.status_${p.status}`, p.status)}</Badge>
                 </div>
                 {p.status === 'successful' && (
                   <Button
@@ -94,7 +96,7 @@ export default function AdminPayments() {
                     disabled={refundingId === p.id}
                     onClick={() => refund(p)}
                   >
-                    {refundingId === p.id ? 'Refunding…' : 'Refund'}
+                    {refundingId === p.id ? t('admin.refunding') : t('admin.refund')}
                   </Button>
                 )}
               </div>

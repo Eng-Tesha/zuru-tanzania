@@ -2,20 +2,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { apiErrorMessage } from '../api/client';
 import { useConfig } from '../context/ConfigContext.jsx';
+import { useLanguage } from '../lib/i18n.jsx';
 import { Button, Input, Select, Textarea, Card, Alert, PageLoader, EmptyState } from '../components/ui.jsx';
 import planImg from '../assets/plan.svg?url';
-
-const planBanner = {
-  src: planImg,
-  alt: 'AI trip planner day-by-day itinerary',
-  label: 'AI trip planner',
-  caption: 'Describe what you want and the assistant builds a day-by-day plan for your trip.',
-};
 
 const toDateInput = (v) => (v ? String(v).slice(0, 10) : '');
 
 export default function PlannerPage() {
   const { config } = useConfig();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState('new');
   const [form, setForm] = useState({
     destination: '',
@@ -43,9 +38,9 @@ export default function PlannerPage() {
       })
       .catch((err) => {
         setPlans([]);
-        setPlansError(apiErrorMessage(err, 'Could not load saved plans'));
+        setPlansError(apiErrorMessage(err, t('planner.load_plans_error')));
       });
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     loadPlans();
@@ -83,7 +78,7 @@ export default function PlannerPage() {
       loadPlans();
     } catch (err) {
       setResult('');
-      setError(apiErrorMessage(err, 'Could not generate your plan'));
+      setError(apiErrorMessage(err, t('planner.generate_error')));
     } finally {
       setBusy(false);
     }
@@ -120,19 +115,19 @@ export default function PlannerPage() {
     <div>
       <section className="px-6 md:px-14 pt-14 pb-10">
         <div className="max-w-4xl mx-auto">
-          <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-2">AI trip planner</h1>
+          <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-2">{t('planner.title')}</h1>
           <div className="relative rounded-2xl overflow-hidden bg-[#0f172a] shadow-sm">
-            <img src={planBanner.src} alt={planBanner.alt} className="w-full h-[280px] object-cover" />
+            <img src={planImg} alt={t('planner.alt')} className="w-full h-[280px] object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/70 to-transparent" />
             <div className="absolute inset-0 px-6 md:px-14 pt-16 pb-8 text-white">
-              <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-3">{planBanner.label}</h1>
-              <p className="text-sm text-muted mb-8 max-w-2xl">{planBanner.caption}</p>
+              <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-3">{t('planner.title')}</h1>
+              <p className="text-sm text-muted mb-8 max-w-2xl">{t('planner.caption')}</p>
             </div>
           </div>
 
           <div className="flex gap-2 mb-8">
-            <Button variant={activeTab === 'new' ? 'primary' : 'outline'} onClick={() => switchTab('new')}>New plan</Button>
-            <Button variant={activeTab === 'history' ? 'primary' : 'outline'} onClick={() => switchTab('history')}>Saved plans</Button>
+            <Button variant={activeTab === 'new' ? 'primary' : 'outline'} onClick={() => switchTab('new')}>{t('planner.tab_new')}</Button>
+            <Button variant={activeTab === 'history' ? 'primary' : 'outline'} onClick={() => switchTab('history')}>{t('planner.tab_history')}</Button>
           </div>
 
           {activeTab === 'new' ? (
@@ -140,31 +135,30 @@ export default function PlannerPage() {
               {aiConfigured === false && (
                 <div className="mb-4">
                   <Alert tone="info">
-                    The AI planner is not configured on this server yet. Generating a plan will still
-                    return a basic fallback itinerary.
+                    {t('planner.not_configured')}
                   </Alert>
                 </div>
               )}
               <form onSubmit={handleSubmit} className="space-y-4">
-                <Input label="Destination" placeholder="e.g. Serengeti, Zanzibar, Kilimanjaro" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
+                <Input label={t('planner.destination')} placeholder={t('planner.destination_placeholder')} value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
                 <div className="grid grid-cols-2 gap-3">
-                  <Input label="Start date" type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
-                  <Input label="End date" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
+                  <Input label={t('planner.start_date')} type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
+                  <Input label={t('planner.end_date')} type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
                 </div>
-                <Select label="Travellers" value={form.travellers} onChange={(e) => setForm({ ...form, travellers: e.target.value })}>
-                  {travellerOptions.map((n) => <option key={n} value={n}>{n} traveller{n > 1 ? 's' : ''}</option>)}
+                <Select label={t('planner.travellers')} value={form.travellers} onChange={(e) => setForm({ ...form, travellers: e.target.value })}>
+                  {travellerOptions.map((n) => <option key={n} value={n}>{n} {n > 1 ? t('planner.travellers_lc') : t('planner.traveller')}</option>)}
                 </Select>
-                <Input label="Budget brief" placeholder="e.g. TZS 1,500,000 for 4 days" value={form.budgetBrief} onChange={(e) => setForm({ ...form, budgetBrief: e.target.value })} />
+                <Input label={t('planner.budget_brief')} placeholder={t('planner.budget_placeholder')} value={form.budgetBrief} onChange={(e) => setForm({ ...form, budgetBrief: e.target.value })} />
                 <Textarea
-                  label="Extra notes"
+                  label={t('planner.extra_notes')}
                   rows={4}
-                  placeholder="Style, interests, must-sees, transport preferences…"
+                  placeholder={t('planner.notes_placeholder')}
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 />
                 {error && <Alert tone="error">{error}</Alert>}
-                {saved && <Alert tone="success">Plan generated and saved.</Alert>}
-                <Button type="submit" disabled={busy} className="w-full justify-center">{busy ? 'Generating…' : 'Generate plan'}</Button>
+                {saved && <Alert tone="success">{t('planner.generated_saved')}</Alert>}
+                <Button type="submit" disabled={busy} className="w-full justify-center">{busy ? t('planner.generating') : t('planner.generate')}</Button>
               </form>
             </Card>
           ) : plansError ? (
@@ -178,14 +172,14 @@ export default function PlannerPage() {
                   <div key={p.id} className="border border-line rounded-xl p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="font-semibold text-sm truncate">{p.destination || 'Unspecified'}</div>
+                        <div className="font-semibold text-sm truncate">{p.destination || t('planner.unspecified')}</div>
                         <div className="text-xs text-muted">
-                          {toDateInput(p.start_date) || 'Any'} → {toDateInput(p.end_date) || 'Any'} · {Number(p.travellers) || 1} traveller{Number(p.travellers) > 1 ? 's' : ''} · {new Date(p.updated_at).toLocaleString()}
+                          {toDateInput(p.start_date) || t('planner.any')} → {toDateInput(p.end_date) || t('planner.any')} · {Number(p.travellers) || 1} {Number(p.travellers) > 1 ? t('planner.travellers_lc') : t('planner.traveller')} · {new Date(p.updated_at).toLocaleString()}
                         </div>
                       </div>
                       <div className="flex gap-2 shrink-0">
-                        <Button variant="ghost" size="sm" onClick={() => editPlan(p)}>Edit</Button>
-                        <Button variant="ghost" size="sm" onClick={() => openPlan(p)}>Open</Button>
+                        <Button variant="ghost" size="sm" onClick={() => editPlan(p)}>{t('planner.edit')}</Button>
+                        <Button variant="ghost" size="sm" onClick={() => openPlan(p)}>{t('planner.open')}</Button>
                       </div>
                     </div>
                     <p className="text-xs text-muted mt-2 line-clamp-2">{p.plan_text}</p>
@@ -194,18 +188,18 @@ export default function PlannerPage() {
               </div>
             </Card>
           ) : (
-            <EmptyState title="No saved plans yet" hint="Create a new plan to see it here." />
+            <EmptyState title={t('planner.empty_title')} hint={t('planner.empty_hint')} />
           )}
 
           {result && (
             <div className="mt-6 space-y-4">
               <div className="rounded-2xl border border-line bg-white p-6 shadow-sm">
-                <h2 className="font-display font-semibold text-2xl mb-2">Your plan</h2>
+                <h2 className="font-display font-semibold text-2xl mb-2">{t('planner.your_plan')}</h2>
                 <pre className="whitespace-pre-wrap font-sans text-sm text-ink leading-relaxed">{result}</pre>
               </div>
               <div className="flex gap-2">
-                <Button onClick={clearResult} variant="outline">Change destination</Button>
-                <Button as={Link} to="/" variant="ghost">Back home</Button>
+                <Button onClick={clearResult} variant="outline">{t('planner.change_destination')}</Button>
+                <Button as={Link} to="/" variant="ghost">{t('planner.back_home')}</Button>
               </div>
             </div>
           )}

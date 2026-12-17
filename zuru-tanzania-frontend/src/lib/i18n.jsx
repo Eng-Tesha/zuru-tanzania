@@ -6,8 +6,9 @@
 // `t(key)` hook so any component can swap visible strings when the user picks a
 // different language on the /language page.
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import api from '../api/client';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import api, { getAccessToken } from '../api/client';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const STORAGE_KEY = 'zuru_lang';
 const SUPPORTED = [
@@ -300,6 +301,282 @@ const EN_DEFAULTS = {
   'profile.change_password': 'Change password',
   'profile.current_password': 'Current password',
   'profile.update_password': 'Update password',
+  // Booking detail, directories and admin
+  'common.cancel': "Cancel",
+  'common.for': "for",
+  'booking.not_found': "Booking not found.",
+  'booking.back': "← My bookings",
+  'booking.load_error': "Could not load booking",
+  'booking.customer': "Customer",
+  'booking.seats': "Seats",
+  'booking.discount': "Discount",
+  'booking.total': "Total",
+  'booking.amount_paid': "Amount paid",
+  'booking.amount_due': "Amount due",
+  'booking.deposit': "Deposit required",
+  'booking.payments': "Payments",
+  'booking.refund_ref': "Refund ref:",
+  'booking.refresh_status': "Refresh status",
+  'booking.simulate_paid': "simulate paid",
+  'booking.simulate_failed': "simulate failed",
+  'booking.pay_started': "Payment initiated. Approve the prompt on your phone.",
+  'booking.pay_error': "Could not start payment",
+  'booking.refreshed': "Payment status refreshed.",
+  'booking.refresh_error': "Could not refresh payment status",
+  'booking.cancel_confirm': "Cancel this booking?",
+  'booking.checkout_open': "Open checkout page →",
+  'booking.pay_title': "Pay with mobile money",
+  'booking.method': "Method",
+  'booking.phone': "Phone number",
+  'booking.starting': "Starting…",
+  'booking.pay': "Pay",
+  'booking.cancel_booking': "Cancel booking",
+  'payments.status_pending': "pending",
+  'payments.status_successful': "successful",
+  'payments.status_failed': "failed",
+  'payments.status_refunded': "refunded",
+  'flights.title': "Find Flights",
+  'flights.subtitle': "Search flight offers into, out of and across Tanzania.",
+  'flights.from': "From",
+  'flights.from_placeholder': "e.g. DAR",
+  'flights.to': "To",
+  'flights.to_placeholder': "e.g. ZNZ",
+  'flights.departure_date': "Departure date",
+  'flights.cabin': "Cabin",
+  'flights.cabin_any': "Any cabin",
+  'flights.cabin_economy': "Economy",
+  'flights.cabin_business': "Business",
+  'flights.cabin_first': "First",
+  'flights.max_price': "Max price",
+  'flights.any': "Any",
+  'flights.search_btn': "Search flights",
+  'flights.clear': "Clear",
+  'flights.load_error': "Could not search flights",
+  'flights.empty_title': "No flights found",
+  'flights.empty_hint': "Try a different route, date or cabin.",
+  'flights.departs': "Departs",
+  'flights.baggage': "Baggage:",
+  'flights.unavailable': "Unavailable",
+  'flights.nonstop': "Non-stop",
+  'hotels.title': "Where to Stay",
+  'hotels.subtitle': "Hotels, lodges, resorts, camps and apartments across Tanzania.",
+  'hotels.search_placeholder': "Search stays by name or city…",
+  'hotels.loading': "Loading stays…",
+  'hotels.load_error': "Could not load stays",
+  'hotels.empty': "No stays found.",
+  'hotels.empty_for': "No stays found for",
+  'hotels.per_night': "/ night",
+  'hotels.price_on_request': "Price on request",
+  'restaurants.title': "Restaurants & Dining",
+  'restaurants.subtitle': "Find local kitchens, cafés and fine dining across Tanzania.",
+  'restaurants.search_placeholder': "Search restaurants, cuisine or city…",
+  'restaurants.loading': "Loading restaurants…",
+  'restaurants.load_error': "Could not load restaurants",
+  'restaurants.empty': "No restaurants found.",
+  'restaurants.empty_for': "No restaurants found for",
+  'restaurants.open_now': "Open now",
+  'restaurants.check_hours': "Check hours",
+  'transport.title': "Getting Around",
+  'transport.subtitle': "Dala-dala, BRT, ferries, trains and shuttles — routes, fares and schedules.",
+  'transport.search_placeholder': "Search routes, operators or stops…",
+  'transport.loading': "Loading routes…",
+  'transport.load_error': "Could not load transport routes",
+  'transport.empty': "No routes found.",
+  'transport.empty_for': "No routes found for",
+  'transport.fare_na': "Fare n/a",
+  'transport.type_bus': "Bus",
+  'transport.type_daladala': "Daladala",
+  'transport.type_bodaboda': "Bodaboda",
+  'transport.type_ferry': "Ferry",
+  'transport.type_train': "Train",
+  'transport.type_minibus': "Minibus",
+  'transport.type_shuttle': "Shuttle",
+  'hospitals.title': "Hospitals & Clinics",
+  'hospitals.subtitle': "Find hospitals, clinics and pharmacies — with emergency care when you need it.",
+  'hospitals.search_placeholder': "Search by name, city or speciality…",
+  'hospitals.emergency_only': "Emergency only",
+  'hospitals.loading': "Loading facilities…",
+  'hospitals.load_error': "Could not load facilities",
+  'hospitals.empty': "No facilities found.",
+  'hospitals.empty_for': "No facilities found for",
+  'hospitals.emergency': "Emergency",
+  'admin.dashboard': "Dashboard",
+  'admin.signed_in_as': "Signed in as",
+  'admin.role_user': "user",
+  'admin.role_operator': "operator",
+  'admin.role_admin': "admin",
+  'admin.tab_overview': "Overview",
+  'admin.tab_destinations': "Destinations",
+  'admin.tab_tours': "Tours",
+  'admin.tab_bookings': "Bookings",
+  'admin.tab_payments': "Payments",
+  'admin.tab_users': "Users",
+  'admin.overview_admins_only': "Overview stats are available to admins. Use the tabs above to manage your tours and bookings.",
+  'admin.stat_total_users': "Total users",
+  'admin.stat_published_tours': "Published tours",
+  'admin.stat_confirmed_bookings': "Confirmed bookings",
+  'admin.stat_total_revenue': "Total revenue",
+  'admin.revenue_by_month': "Revenue by month",
+  'admin.no_revenue': "No revenue yet.",
+  'admin.top_tours': "Top tours",
+  'admin.no_bookings': "No bookings yet.",
+  'admin.bookings': "bookings",
+  'admin.seats': "seats",
+  'admin.filter_status': "Filter by status",
+  'admin.all': "All",
+  'admin.no_bookings_plain': "No bookings.",
+  'admin.mark_completed': "Mark completed",
+  'admin.load_payments_error': "Could not load payments",
+  'admin.refund': "Refund",
+  'admin.the_customer': "the customer",
+  'admin.optional_reason': "Optional reason",
+  'admin.confirm_refund': "Confirm refund of",
+  'admin.already_refunded': "This payment was already refunded.",
+  'admin.refund_processed': "Refund processed.",
+  'admin.refund_error': "Could not refund this payment",
+  'admin.refunding': "Refunding…",
+  'admin.payments_admins_only': "Only admins view all payments.",
+  'admin.no_payments': "No payments.",
+  'admin.destinations_admins_only': "Only admins manage destinations.",
+  'admin.destination_one': "destination",
+  'admin.destination_many': "destinations",
+  'admin.tours': "tours",
+  'admin.published': "published",
+  'admin.draft': "draft",
+  'admin.unpublish': "Unpublish",
+  'admin.publish': "Publish",
+  'admin.edit': "Edit",
+  'admin.delete': "Delete",
+  'admin.edit_destination': "Edit destination",
+  'admin.add_destination': "Add destination",
+  'admin.name': "Name",
+  'admin.region': "Region",
+  'admin.description': "Description",
+  'admin.cover_url': "Cover image URL",
+  'admin.cover_preview': "Cover preview",
+  'admin.upload_cover_title': "Or upload a cover image",
+  'admin.replace_cover': "Replace cover image",
+  'admin.upload_cover': "Upload cover image",
+  'admin.cover_save_error': "Could not save the uploaded cover image",
+  'admin.saving': "Saving…",
+  'admin.save_changes': "Save changes",
+  'admin.create': "Create",
+  'admin.delete_dest_q': "Delete",
+  'admin.delete_dest_hint': "This only works if it has no tours.",
+  'admin.tour_one': "tour",
+  'admin.tour_many': "tours",
+  'admin.departures': "Departures",
+  'admin.edit_tour': "Edit tour",
+  'admin.add_tour': "Add tour",
+  'admin.destination': "Destination",
+  'admin.select': "Select…",
+  'admin.title': "Title",
+  'admin.category': "Category",
+  'admin.difficulty': "Difficulty",
+  'admin.days': "Days",
+  'admin.price_tzs': "Price (TZS)",
+  'admin.capacity': "Capacity",
+  'admin.delete_tour_q': "Delete",
+  'admin.delete_tour_hint': "Only works with no bookings.",
+  'admin.category_safari': "safari",
+  'admin.category_beach': "beach",
+  'admin.category_culture': "culture",
+  'admin.category_hiking': "hiking",
+  'admin.category_diving': "diving",
+  'admin.category_wildlife': "wildlife",
+  'admin.category_city': "city",
+  'admin.difficulty_easy': "easy",
+  'admin.difficulty_moderate': "moderate",
+  'admin.difficulty_challenging': "challenging",
+  'admin.all_tours': "← All tours",
+  'admin.departures_dash': "— departures",
+  'admin.start_date': "Start date",
+  'admin.capacity_optional': "Capacity (optional)",
+  'admin.adding': "Adding…",
+  'admin.add_departure': "Add departure",
+  'admin.remove_departure_confirm': "Remove this departure?",
+  'admin.no_departures': "No departures yet.",
+  'admin.remove': "Remove",
+  'admin.booked': "booked",
+  'admin.users_admins_only': "Only admins manage users.",
+  'admin.search': "Search",
+  'admin.search_placeholder': "Name or email…",
+  'admin.you': "(you)",
+  'admin.active': "active",
+  'admin.disabled': "disabled",
+  'admin.disable': "Disable",
+  'admin.enable': "Enable",
+  // Planner, offline, map and translations pages
+  'common.safety_hub': "🛡️ Safety hub",
+  'planner.title': "AI trip planner",
+  'planner.alt': "AI trip planner day-by-day itinerary",
+  'planner.caption': "Describe what you want and the assistant builds a day-by-day plan for your trip.",
+  'planner.tab_new': "New plan",
+  'planner.tab_history': "Saved plans",
+  'planner.not_configured': "The AI planner is not configured on this server yet. Generating a plan will still return a basic fallback itinerary.",
+  'planner.destination': "Destination",
+  'planner.destination_placeholder': "e.g. Serengeti, Zanzibar, Kilimanjaro",
+  'planner.start_date': "Start date",
+  'planner.end_date': "End date",
+  'planner.travellers': "Travellers",
+  'planner.travellers_lc': "travellers",
+  'planner.traveller': "traveller",
+  'planner.budget_brief': "Budget brief",
+  'planner.budget_placeholder': "e.g. TZS 1,500,000 for 4 days",
+  'planner.extra_notes': "Extra notes",
+  'planner.notes_placeholder': "Style, interests, must-sees, transport preferences…",
+  'planner.generating': "Generating…",
+  'planner.generate': "Generate plan",
+  'planner.generated_saved': "Plan generated and saved.",
+  'planner.load_plans_error': "Could not load saved plans",
+  'planner.generate_error': "Could not generate your plan",
+  'planner.unspecified': "Unspecified",
+  'planner.any': "Any",
+  'planner.edit': "Edit",
+  'planner.open': "Open",
+  'planner.empty_title': "No saved plans yet",
+  'planner.empty_hint': "Create a new plan to see it here.",
+  'planner.your_plan': "Your plan",
+  'planner.change_destination': "Change destination",
+  'planner.back_home': "Back home",
+  'offline.title': "Offline access",
+  'offline.alt': "Offline access — app cached pages",
+  'offline.caption': "The app caches what you have seen on this device, so you can still open these pages without a signal.",
+  'offline.online': "Online",
+  'offline.offline': "Offline",
+  'offline.restored': "Connection restored",
+  'offline.no_signal': "Working without a signal",
+  'offline.online_hint': "Cached pages will continue to load. New visits will be stored for later.",
+  'offline.offline_hint': "The app is using the last synced cache. Refresh the page if your connection returns.",
+  'offline.quick_access': "Quick access",
+  'offline.no_cached': "No cached destinations yet.",
+  'offline.loading': "Loading cached data…",
+  'offline.refreshing': "Refreshing…",
+  'offline.refresh': "Refresh cache",
+  'map.title': "Map of Tanzania",
+  'map.subtitle': "National parks, beaches, historic sites and attractions on one map.",
+  'map.filter': "Filter",
+  'map.empty_title': "No mapped places",
+  'map.empty_hint': "Add coordinates to places to see them here.",
+  'map.view_place': "View place →",
+  'map.loading': "Loading…",
+  'map.shown': "places shown · Maps © OpenStreetMap contributors",
+  'translations.title': "Translations",
+  'translations.banner_alt': "Translations editor for English, Swahili, French and German",
+  'translations.banner_caption': "A wiki-style collection of app strings in multiple languages. Add or edit translations, or switch the view to another language.",
+  'translations.load_error': "Could not load translations",
+  'translations.add_edit': "Add or edit a translation",
+  'translations.editing': "Editing:",
+  'translations.key': "Key",
+  'translations.key_placeholder': "e.g. menu.destinations",
+  'translations.value': "Value",
+  'translations.value_placeholder': "Translation in the selected language",
+  'translations.saving': "Saving…",
+  'translations.save': "Save",
+  'translations.saved': "Saved.",
+  'translations.save_failed': "Save failed.",
+  'translations.locale': "Locale",
+  'translations.empty': "No translations yet for this language.",
 };
 
 function readStoredLocale() {
@@ -310,23 +587,38 @@ function readStoredLocale() {
   }
 }
 
+function hasStoredLocale() {
+  try {
+    return Boolean(localStorage.getItem(STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function LanguageProvider({ children }) {
+  const { user } = useAuth();
   const [locale, setLocaleState] = useState(readStoredLocale);
   // Fetched phrases tagged with the locale they belong to, so a stale response
   // is never shown after switching languages.
   const [fetched, setFetched] = useState(null);
+  const localeRef = useRef(locale);
 
-  // Load the chosen locale's phrases from the backend once, and reload on change.
-  // English is fetched too so admin edits on the /translations page take effect.
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
+
+  // Load phrases from the language API on mount and whenever the locale changes.
+  // All locales are fetched once so English fallbacks include admin edits and
+  // missing keys fall back to English text.
   useEffect(() => {
     let alive = true;
     document.documentElement.lang = locale;
-    api.get('/ai/phrases', { params: { locale } })
+    api.get('/ai/phrases')
       .then((r) => {
         if (!alive) return;
-        const phrases = r.data?.data?.[locale];
-        // Merge over English so missing keys fall back to English text.
-        setFetched({ locale, dict: { ...EN_DEFAULTS, ...(phrases || {}) } });
+        const all = r.data?.data || {};
+        const dict = { ...EN_DEFAULTS, ...(all.en || {}), ...(all[locale] || {}) };
+        setFetched({ locale, dict });
       })
       .catch(() => {
         // offline: keep English fallback
@@ -334,6 +626,29 @@ export function LanguageProvider({ children }) {
       });
     return () => { alive = false; };
   }, [locale]);
+
+  // Once signed in, read the saved language preference. If this device already
+  // has a stored choice, keep it and save it to the account instead.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return undefined;
+    let alive = true;
+    api.get('/ai/preferences')
+      .then((r) => {
+        if (!alive) return;
+        const code = r.data?.data?.languageCode;
+        if (!SUPPORTED.some((s) => s.code === code)) return;
+        if (hasStoredLocale()) {
+          const local = readStoredLocale();
+          if (local !== code) api.patch('/ai/preferences', { languageCode: local }).catch(() => {});
+        } else if (code !== localeRef.current) {
+          setLocaleState(code);
+          try { localStorage.setItem(STORAGE_KEY, code); } catch { /* private mode */ }
+        }
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [userId]);
 
   const dict = fetched?.locale !== locale ? EN_DEFAULTS : fetched.dict;
   const loaded = fetched?.locale === locale;
@@ -343,6 +658,9 @@ export function LanguageProvider({ children }) {
     if (!known) return;
     setLocaleState(code);
     try { localStorage.setItem(STORAGE_KEY, code); } catch { /* private mode */ }
+    if (getAccessToken()) {
+      api.patch('/ai/preferences', { languageCode: code }).catch(() => {});
+    }
   }, []);
 
   // Translator: falls back to English default, then to the key itself.

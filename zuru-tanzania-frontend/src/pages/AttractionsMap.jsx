@@ -4,6 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import api from '../api/client';
+import { useLanguage } from '../lib/i18n.jsx';
 import { PageLoader, Select, EmptyState } from '../components/ui.jsx';
 import { cap } from '../lib/format';
 
@@ -20,12 +21,12 @@ L.Icon.Default.mergeOptions({
 });
 
 const TYPES = [
-  { value: '', label: 'All places' },
-  { value: 'national_park', label: 'National parks' },
-  { value: 'historic_site', label: 'Historic sites' },
-  { value: 'beach', label: 'Beaches' },
-  { value: 'attraction', label: 'Attractions' },
-  { value: 'museum', label: 'Museums' },
+  { value: '', labelKey: 'places.all_places' },
+  { value: 'national_park', labelKey: 'places.type_national_park' },
+  { value: 'historic_site', labelKey: 'places.type_historic_site' },
+  { value: 'beach', labelKey: 'places.type_beach' },
+  { value: 'attraction', labelKey: 'places.type_attraction' },
+  { value: 'museum', labelKey: 'places.type_museum' },
 ];
 
 // Tanzania is roughly 1.1–11.7°S, 29.3–40.4°E.
@@ -43,6 +44,7 @@ function FitAll({ points }) {
 }
 
 export default function AttractionsMap() {
+  const { t } = useLanguage();
   const [places, setPlaces] = useState(null);
   const [type, setType] = useState('');
 
@@ -64,17 +66,17 @@ export default function AttractionsMap() {
     <div className="mx-auto max-w-6xl px-6 py-12 md:px-14">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold md:text-4xl">Map of Tanzania</h1>
+          <h1 className="font-display text-3xl font-bold md:text-4xl">{t('map.title')}</h1>
           <p className="mt-1 text-sm text-muted">
-            National parks, beaches, historic sites and attractions on one map.
+            {t('map.subtitle')}
           </p>
         </div>
-        <Link to="/" className="text-sm font-semibold text-brand hover:underline">← Home</Link>
+        <Link to="/" className="text-sm font-semibold text-brand hover:underline">{t('destinations.home')}</Link>
       </div>
 
       <div className="mt-6 w-64">
-        <Select label="Filter" value={type} onChange={(e) => setType(e.target.value)}>
-          {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+        <Select label={t('map.filter')} value={type} onChange={(e) => setType(e.target.value)}>
+          {TYPES.map((item) => <option key={item.value} value={item.value}>{t(item.labelKey)}</option>)}
         </Select>
       </div>
 
@@ -82,7 +84,7 @@ export default function AttractionsMap() {
         {places === null ? (
           <PageLoader />
         ) : points.length === 0 ? (
-          <EmptyState title="No mapped places" hint="Add coordinates to places to see them here." />
+          <EmptyState title={t('map.empty_title')} hint={t('map.empty_hint')} />
         ) : (
           <MapContainer
             center={TZ_CENTER}
@@ -100,7 +102,7 @@ export default function AttractionsMap() {
                 <Popup>
                   <div className="min-w-[180px]">
                     <p className="text-[11px] font-bold uppercase tracking-wide text-muted">
-                      {cap(p.placeType?.replace(/_/g, ' '))}
+                      {t(`places.type_${p.placeType}`, cap(p.placeType?.replace(/_/g, ' ')))}
                     </p>
                     <p className="mt-0.5 text-sm font-bold text-ink">{p.name}</p>
                     <p className="mt-0.5 text-xs text-muted">{p.region}</p>
@@ -108,7 +110,7 @@ export default function AttractionsMap() {
                       to={`/places/${p.slug}`}
                       className="mt-2 inline-block text-xs font-bold text-[#1A5C38] hover:underline"
                     >
-                      View place →
+                      {t('map.view_place')}
                     </Link>
                   </div>
                 </Popup>
@@ -119,7 +121,7 @@ export default function AttractionsMap() {
       </div>
 
       <p className="mt-4 text-center text-xs text-muted">
-        {places === null ? 'Loading…' : `${points.length} places shown · Maps © OpenStreetMap contributors`}
+        {places === null ? t('map.loading') : `${points.length} ${t('map.shown')}`}
       </p>
     </div>
   );
