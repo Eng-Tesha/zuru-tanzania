@@ -5,37 +5,46 @@ companion Express/PostgreSQL backend (`zuru-tanzania-backend`).
 
 ## Quick start
 ```bash
-cp .env.example .env     # set VITE_API_URL to your backend, e.g. http://localhost:4000/api
+cp .env.example .env     # leave VITE_API_URL blank for local dev (defaults to /api)
 npm install
 npm run dev              # http://localhost:5173
 ```
+
+Vite proxies `/api` and `/uploads` to the backend at `http://localhost:4000`. For a production build,
+set `VITE_API_URL` to the deployed API origin (e.g. `https://api.zuru.co.tz/api`).
 
 The backend must be running and migrated/seeded first (see its own README). Demo accounts from the
 backend seed: `admin@zuru.co.tz` / `Admin12345!`, `operator@zuru.co.tz` / `Operator12345!`,
 `traveller@zuru.co.tz` / `Traveller12345!` — dev only, delete before going live.
 
+## Runtime configuration
+Public, non-secret flags are fetched at startup from `GET /api/config`:
+- **Payments** — the mock "simulate paid/failed" helpers only render when the backend runs the mock
+  provider outside production (`payments.mockCheckoutEnabled`).
+- **AI** — the planner and chat assistant check `ai.enabled` / `ai.configured`; when no API key is
+  configured the planner falls back to a deterministic itinerary and chat shows an unavailable notice.
+- **Google sign-in** — the Google button is rendered only when `google.enabled` and `google.clientId`
+  are set (backend `GOOGLE_CLIENT_ID`). `VITE_GOOGLE_CLIENT_ID` is an optional build-time fallback.
+- **Uploads** — the uploader uses `uploads.maxMb` to enforce the backend's per-file size limit.
+
 ## What's built
-- **Home / Destinations / Tours** — live data from `/api/destinations` and `/api/tours`, with search,
-  category filters and sorting.
-- **Auth** — register, login, profile editing, password change. JWT access token kept in memory;
-  refresh token in `localStorage`, auto-refreshed on 401 via an axios interceptor.
+- **Home / Destinations / Tours / Places** — live data from the API with search, filters, pagination
+  and image galleries.
+- **Auth** — register, login, Google sign-in, forgot/reset password, email verification, profile
+  editing with avatar upload, and password change. JWT access token kept in memory; refresh token in
+  `localStorage`, auto-refreshed on 401 via an axios interceptor. Changing the password revokes all
+  refresh tokens, so the user is signed out and sent back to login.
 - **Booking & payment** — pick a departure, book, pay by mobile money (M-Pesa/Tigo Pesa/Airtel
-  Money/HaloPesa), see live payment status (polls while a payment is pending). Includes a
-  "simulate paid/failed" dev helper that only appears when the backend's `PAYMENT_PROVIDER=mock`.
-- **Admin/operator dashboard** (`/admin`) — stats (admin only), manage destinations, tours and
-  departures, review/cancel/complete bookings, manage users and view payments (admin only).
-- **Reviews** — post a review after a completed booking; tour rating updates live.
+  Money/HaloPesa), see live payment status (polls while a payment is pending), refresh status on
+  non-mock providers, and open hosted checkout URLs when the provider returns one.
+- **AI planner & chat assistant** — day-by-day plans saved to history (`/plan`), and a floating chat
+  widget that reports when the AI backend is not configured.
+- **Travel directory** — destinations, places, tours, flights, stays, restaurants, hospitals,
+  transport, currency converter, attractions map, translations and offline/language pages.
+- **Admin/operator dashboard** (`/admin`) — stats (admin only), manage destinations and tours with
+  cover image uploads, departures, review/cancel/complete bookings, manage users and refund payments
+  (admin only).
 
 ## Design
 Visual language (colors, fonts, hero style) is carried over from the original marketing-site
-artifact: Playfair Display + Inter, deep green/gold palette (see `tailwind.config.js`). The original
-artifact also had hardcoded mock sections for hotels, flights and car rentals — those were left out
-here since the backend has no matching data model; add them later if the backend grows those
-modules.
-
-## Known gaps (see backend's PROGRESS.md for the fuller list)
-- No real payment provider is wired up yet (backend's Selcom adapter is a stub) — the "simulate
-  paid" button is for local development only and should not ship to production.
-- No image upload UI for destinations/tours yet (backend API supports it: `POST /api/uploads/...`).
-- No password-reset flow (backend doesn't have one yet either).
-- Hotels/flights/car rentals from the original design artifact are not implemented.
+artifact: Playfair Display + Inter, deep green/gold palette (see `tailwind.config.js`).

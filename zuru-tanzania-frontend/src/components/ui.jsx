@@ -1,17 +1,21 @@
 // Small shared primitives used across pages.
-export function Button({ children, variant = 'primary', className = '', ...props }) {
+export function Button({ as: Comp = 'button', children, variant = 'primary', size = 'md', className = '', ...props }) {
   const base = 'inline-flex items-center justify-center gap-2 font-semibold rounded-full transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
   const variants = {
-    primary: 'bg-gp text-white px-5 py-2.5 text-sm hover:bg-gm',
-    gold: 'bg-gl text-gd px-5 py-2.5 text-sm hover:bg-gll',
-    outline: 'border border-gp text-gp px-5 py-2.5 text-sm hover:bg-gp hover:text-white',
-    ghost: 'text-gp text-sm hover:underline',
-    danger: 'bg-red-600 text-white px-5 py-2.5 text-sm hover:bg-red-700',
+    primary: 'bg-gp text-white hover:bg-gm',
+    gold: 'bg-gl text-gd hover:bg-gll',
+    outline: 'border border-gp text-gp hover:bg-gp hover:text-white',
+    ghost: 'text-gp hover:underline',
+    danger: 'bg-red-600 text-white hover:bg-red-700',
+  };
+  const sizes = {
+    sm: 'px-3 py-1.5 text-xs',
+    md: 'px-5 py-2.5 text-sm',
   };
   return (
-    <button className={`${base} ${variants[variant]} ${className}`} {...props}>
+    <Comp className={`${base} ${variants[variant] || variants.primary} ${sizes[size] || sizes.md} ${className}`} {...props}>
       {children}
-    </button>
+    </Comp>
   );
 }
 
@@ -75,8 +79,10 @@ export function Badge({ children, tone = 'neutral' }) {
     warn: 'bg-orange-50 text-orange-700',
     danger: 'bg-red-50 text-red-700',
     gold: 'bg-gll/20 text-gl',
+    accent: 'bg-indigo-50 text-indigo-700',
+    info: 'bg-sky-50 text-sky-700',
   };
-  return <span className={`text-[0.65rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${tones[tone]}`}>{children}</span>;
+  return <span className={`text-[0.65rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${tones[tone] || tones.neutral}`}>{children}</span>;
 }
 
 export function Spinner({ className = '' }) {

@@ -5,21 +5,38 @@ import api from '../api/client';
 import { PageLoader, EmptyState, Input } from '../components/ui.jsx';
 
 export default function Destinations() {
-  const [destinations, setDestinations] = useState([]);
+  const [destinations, setDestinations] = useState(null);
   const [regions, setRegions] = useState([]);
   const [region, setRegion] = useState('');
   const [q, setQ] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [debouncedQ, setDebouncedQ] = useState('');
 
+  // Debounce the search box so typing does not fire a request per keystroke.
   useEffect(() => {
-    api.get('/destinations/regions').then((r) => setRegions(r.data.data)).catch(() => {});
-    api.get('/destinations', { params: { limit: 60, q: q || undefined } })
-      .then((r) => setDestinations(r.data.data))
-      .catch(() => setDestinations([]));
-    setLoading(false);
+    const t = setTimeout(() => {
+      setDebouncedQ(q.trim());
+      setDestinations(null);
+    }, 300);
+    return () => clearTimeout(t);
   }, [q]);
 
-  const filtered = destinations.filter((d) => !region || d.region === region);
+  useEffect(() => {
+    let alive = true;
+    api.get('/destinations/regions')
+      .then((r) => { if (alive) setRegions(r.data?.data || []); })
+      .catch(() => { if (alive) setRegions([]); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    api.get('/destinations', {
+      params: { limit: 60, q: debouncedQ || undefined, region: region || undefined },
+    })
+      .then((r) => { if (alive) setDestinations(r.data?.data || []); })
+      .catch(() => { if (alive) setDestinations([]); });
+    return () => { alive = false; };
+  }, [debouncedQ, region]);
 
   return (
     <div className="px-6 md:px-14 py-12 max-w-7xl mx-auto">
@@ -44,21 +61,23 @@ export default function Destinations() {
           <select
             className="w-full border border-line rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-gp"
             value={region}
-            onChange={(e) => setRegion(e.target.value)}
+            onChange={(e) => { setRegion(e.target.value); setDestinations(null); }}
           >
             <option value="">All regions</option>
-            {regions.map((r) => <option key={r.region} value={r.region}>{r.region} ({r.count})</option>)}
+            {regions.map((r) => (
+              <option key={r.region} value={r.region}>{r.region} ({r.count})</option>
+            ))}
           </select>
         </div>
       </div>
 
-      {loading ? (
+      {destinations === null ? (
         <PageLoader />
-      ) : filtered.length === 0 ? (
+      ) : destinations.length === 0 ? (
         <EmptyState title="No destinations found" hint="Try a different region or search term." />
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
-          {filtered.map((d) => (
+          {destinations.map((d) => (
             <DestCard key={d.id} d={d} />
           ))}
         </div>

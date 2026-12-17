@@ -6,7 +6,7 @@ const tabs = [
   { to: '/admin/destinations', label: 'Destinations' },
   { to: '/admin/tours', label: 'Tours' },
   { to: '/admin/bookings', label: 'Bookings' },
-  { to: '/admin/payments', label: 'Payments' },
+  { to: '/admin/payments', label: 'Payments', adminOnly: true },
   { to: '/admin/users', label: 'Users', adminOnly: true },
 ];
 

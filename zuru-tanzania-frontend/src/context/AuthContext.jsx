@@ -42,6 +42,13 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential) => {
+    const { data } = await api.post('/auth/google', { credential });
+    setSession(data);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   const logout = useCallback(async () => {
     const refreshToken = localStorage.getItem('zuru_refresh_token');
     clearSession();
@@ -58,10 +65,11 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, ready, login, register, logout, refreshMe, setUser }}>
+    <AuthContext.Provider value={{ user, ready, login, register, loginWithGoogle, logout, refreshMe, setUser }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
+// oxlint-disable-next-line react/only-export-components
 export const useAuth = () => useContext(AuthContext);

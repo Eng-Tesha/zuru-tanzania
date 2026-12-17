@@ -26,15 +26,27 @@ export default function Tours() {
   const update = (key, value) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value); else next.delete(key);
-    next.delete('page');
+    // Changing filters resets to page 1; changing the page must keep it.
+    if (key !== 'page') next.delete('page');
+    setTours(null);
+    setMeta(null);
     setParams(next);
   };
 
   useEffect(() => {
-    setTours(null);
+    let alive = true;
     api.get('/tours', { params: { q: q || undefined, category: category || undefined, sort, page, limit: 12 } })
-      .then((r) => { setTours(r.data.data); setMeta(r.data.meta); })
-      .catch(() => setTours([]));
+      .then((r) => {
+        if (!alive) return;
+        setTours(r.data.data || []);
+        setMeta(r.data.meta || null);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setTours([]);
+        setMeta(null);
+      });
+    return () => { alive = false; };
   }, [q, category, sort, page]);
 
   return (

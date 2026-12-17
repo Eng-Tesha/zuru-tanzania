@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { apiErrorMessage } from '../api/client.js';
 
-// Currency exchange rates + quick TZS converter. Reads GET /api/currency.
+// Currency exchange rates + quick TZS converter. Reads GET /api/currency and
+// GET /api/currency/convert?from=TZS&to=<code>&amount=<tzs>.
 export default function Currency() {
   const [rates, setRates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [amount, setAmount] = useState('100');
   const [code, setCode] = useState('USD');
+  // Last conversion result tagged with the query it answered.
+  const [conv, setConv] = useState({ key: null, value: null, error: '' });
 
   useEffect(() => {
     let alive = true;
@@ -22,7 +25,43 @@ export default function Currency() {
 
   const selected = rates.find((r) => r.code === code);
   const tzs = Number(String(amount).replace(/,/g, '')) || 0;
-  const converted = selected?.tzsPerUnit ? Math.round(tzs * selected.tzsPerUnit) : null;
+  const queryKey = selected && tzs > 0 ? `${code}:${tzs}` : null;
+  const hasResult = queryKey === null || conv.key === queryKey;
+  const converting = queryKey !== null && !hasResult;
+  const converted = queryKey === null
+    ? (selected ? 0 : null)
+    : (hasResult ? conv.value : null);
+  const convertError = hasResult ? conv.error : '';
+
+  useEffect(() => {
+    if (!selected || tzs <= 0) return undefined;
+    let alive = true;
+    const key = `${code}:${tzs}`;
+    const timer = setTimeout(async () => {
+      try {
+        const { data } = await api.get('/currency/convert', {
+          params: { from: 'TZS', to: code, amount: tzs },
+        });
+        if (alive) setConv({ key, value: data?.data?.result ?? null, error: '' });
+      } catch {
+        if (!alive) return;
+        // Fall back to the snapshot rate from GET /currency: 1 TZS -> perTzs.
+        if (selected.perTzs != null) {
+          setConv({
+            key,
+            value: Math.round(tzs * selected.perTzs * 100) / 100,
+            error: 'Live conversion unavailable — using the stored snapshot rate.',
+          });
+        } else {
+          setConv({ key, value: null, error: '' });
+        }
+      }
+    }, 350);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [amount, code, selected, tzs]);
 
   return (
     <main className="mx-auto min-h-screen max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -66,9 +105,14 @@ export default function Currency() {
             </select>
           </label>
           <p className="pb-2 text-lg font-semibold text-green-700">
-            {converted === null ? '—' : `${converted.toLocaleString()} ${code}`}
+            {converting
+              ? 'Converting…'
+              : converted === null
+                ? '—'
+                : `${Number(converted).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${code}`}
           </p>
         </div>
+        {convertError && <p className="mt-2 text-xs text-amber-600">{convertError}</p>}
       </section>
 
       {loading && <p className="text-gray-500">Loading rates…</p>}

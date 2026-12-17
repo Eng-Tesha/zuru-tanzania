@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useConfig } from '../context/ConfigContext.jsx';
 import { apiErrorMessage } from '../api/client';
 import { Alert } from '../components/ui.jsx';
 import GoogleButton from '../components/GoogleButton.jsx';
@@ -10,11 +11,14 @@ const fieldClass =
 
 export default function Login() {
   const { login, loginWithGoogle } = useAuth();
+  const { config } = useConfig();
   const navigate = useNavigate();
   const location = useLocation();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const notice = location.state?.message;
+  const googleReady = Boolean(config?.google?.enabled && config?.google?.clientId);
 
   const goBack = () => navigate(location.state?.from?.pathname || '/');
 
@@ -64,6 +68,7 @@ export default function Login() {
 
           {/* Fields */}
           <div className="space-y-5 px-6 py-6">
+            {notice && <Alert tone="success">{notice}</Alert>}
             <div>
               <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink">
                 Email
@@ -112,7 +117,13 @@ export default function Login() {
             >
               {busy ? 'Signing in…' : 'Login'}
             </button>
-            <GoogleButton onCredential={handleGoogle} text="signin_with" />
+            {googleReady && (
+              <GoogleButton
+                onCredential={handleGoogle}
+                text="signin_with"
+                clientId={config.google.clientId}
+              />
+            )}
           </div>
         </form>
       </div>

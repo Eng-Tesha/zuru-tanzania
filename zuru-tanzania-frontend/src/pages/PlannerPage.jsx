@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import api from '../api/client';
-import { Button, Input, Select, Textarea, Card, Badge, Alert, PageLoader, EmptyState } from '../components/ui.jsx';
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api, { apiErrorMessage } from '../api/client';
+import { useConfig } from '../context/ConfigContext.jsx';
+import { Button, Input, Select, Textarea, Card, Alert, PageLoader, EmptyState } from '../components/ui.jsx';
 import planImg from '../assets/plan.svg?url';
 
 const planBanner = {
@@ -11,22 +12,10 @@ const planBanner = {
   caption: 'Describe what you want and the assistant builds a day-by-day plan for your trip.',
 };
 
-const DESTINATIONS = [
-  '',
-  'Serengeti National Park',
-  'Ngorongoro Crater',
-  'Mount Kilimanjaro',
-  'Zanzibar (Stone Town)',
-  'Tarangire National Park',
-  'Selous / Nyerere National Park',
-  'Anywhere in Tanzania',
-];
-
-const STYLES = ['budget', 'family', 'couple', 'solo', 'adventure', 'relaxing', 'culture'];
-const TIERS = ['budget', 'mid', 'premium', 'full'];
+const toDateInput = (v) => (v ? String(v).slice(0, 10) : '');
 
 export default function PlannerPage() {
-  const navigate = useNavigate();
+  const { config } = useConfig();
   const [activeTab, setActiveTab] = useState('new');
   const [form, setForm] = useState({
     destination: '',
@@ -42,6 +31,90 @@ export default function PlannerPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState('');
   const [saved, setSaved] = useState(false);
+  const [plans, setPlans] = useState(null);
+  const [plansError, setPlansError] = useState('');
+
+  const loadPlans = useCallback(() => {
+    api
+      .get('/ai/plans')
+      .then((r) => {
+        setPlans(r.data?.data || []);
+        setPlansError('');
+      })
+      .catch((err) => {
+        setPlans([]);
+        setPlansError(apiErrorMessage(err, 'Could not load saved plans'));
+      });
+  }, []);
+
+  useEffect(() => {
+    loadPlans();
+  }, [loadPlans]);
+
+  const clearResult = () => {
+    setResult('');
+    setSaved(false);
+    setError('');
+  };
+
+  const switchTab = (tab) => {
+    setActiveTab(tab);
+    clearResult();
+    if (tab === 'history') loadPlans();
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    setSaved(false);
+    try {
+      const payload = {
+        destination: form.destination.trim() || undefined,
+        startDate: form.startDate || undefined,
+        endDate: form.endDate || undefined,
+        travellers: form.travellers || '1',
+        budgetBrief: form.budgetBrief.trim() || undefined,
+        notes: form.notes.trim() || undefined,
+      };
+      const { data } = await api.post('/ai/plan', payload);
+      setResult(data?.data?.plan || '');
+      setSaved(true);
+      loadPlans();
+    } catch (err) {
+      setResult('');
+      setError(apiErrorMessage(err, 'Could not generate your plan'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const editPlan = (p) => {
+    setForm({
+      destination: p.destination || '',
+      startDate: toDateInput(p.start_date),
+      endDate: toDateInput(p.end_date),
+      travellers: String(p.travellers || '1'),
+      budgetBrief: p.budget_brief || '',
+      notes: p.notes || '',
+      style: '',
+      tier: '',
+    });
+    clearResult();
+    setActiveTab('new');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const openPlan = (p) => {
+    setActiveTab('new');
+    setError('');
+    setSaved(false);
+    setResult(p.plan_text || '');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const aiConfigured = config?.ai?.configured;
+  const travellerOptions = [...new Set([1, 2, 3, 4, 5, 6, 7, 8, Number(form.travellers) || 1])].sort((a, b) => a - b);
 
   return (
     <div>
@@ -58,12 +131,20 @@ export default function PlannerPage() {
           </div>
 
           <div className="flex gap-2 mb-8">
-            <Button variant={activeTab === 'new' ? 'primary' : 'outline'} onClick={() => { setActiveTab('new'); setResult(''); setSaved(false); }}>New plan</Button>
-            <Button variant={activeTab === 'history' ? 'primary' : 'outline'} onClick={() => { setActiveTab('history'); setResult(''); setSaved(false); }}>Saved plans</Button>
+            <Button variant={activeTab === 'new' ? 'primary' : 'outline'} onClick={() => switchTab('new')}>New plan</Button>
+            <Button variant={activeTab === 'history' ? 'primary' : 'outline'} onClick={() => switchTab('history')}>Saved plans</Button>
           </div>
 
           {activeTab === 'new' ? (
             <Card>
+              {aiConfigured === false && (
+                <div className="mb-4">
+                  <Alert tone="info">
+                    The AI planner is not configured on this server yet. Generating a plan will still
+                    return a basic fallback itinerary.
+                  </Alert>
+                </div>
+              )}
               <form onSubmit={handleSubmit} className="space-y-4">
                 <Input label="Destination" placeholder="e.g. Serengeti, Zanzibar, Kilimanjaro" value={form.destination} onChange={(e) => setForm({ ...form, destination: e.target.value })} />
                 <div className="grid grid-cols-2 gap-3">
@@ -71,7 +152,7 @@ export default function PlannerPage() {
                   <Input label="End date" type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
                 </div>
                 <Select label="Travellers" value={form.travellers} onChange={(e) => setForm({ ...form, travellers: e.target.value })}>
-                  {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n} traveller{n > 1 ? 's' : ''}</option>)}
+                  {travellerOptions.map((n) => <option key={n} value={n}>{n} traveller{n > 1 ? 's' : ''}</option>)}
                 </Select>
                 <Input label="Budget brief" placeholder="e.g. TZS 1,500,000 for 4 days" value={form.budgetBrief} onChange={(e) => setForm({ ...form, budgetBrief: e.target.value })} />
                 <Textarea
@@ -86,7 +167,11 @@ export default function PlannerPage() {
                 <Button type="submit" disabled={busy} className="w-full justify-center">{busy ? 'Generating…' : 'Generate plan'}</Button>
               </form>
             </Card>
-          ) : plans && plans.length ? (
+          ) : plansError ? (
+            <Alert tone="error">{plansError}</Alert>
+          ) : plans === null ? (
+            <PageLoader />
+          ) : plans.length ? (
             <Card>
               <div className="space-y-3">
                 {plans.map((p) => (
@@ -95,12 +180,12 @@ export default function PlannerPage() {
                       <div className="min-w-0">
                         <div className="font-semibold text-sm truncate">{p.destination || 'Unspecified'}</div>
                         <div className="text-xs text-muted">
-                          {p.startDate} → {p.endDate} · {p.travellers} traveller{p.travellers > 1 ? 's' : ''} · {new Date(p.updated_at).toLocaleString()}
+                          {toDateInput(p.start_date) || 'Any'} → {toDateInput(p.end_date) || 'Any'} · {Number(p.travellers) || 1} traveller{Number(p.travellers) > 1 ? 's' : ''} · {new Date(p.updated_at).toLocaleString()}
                         </div>
                       </div>
                       <div className="flex gap-2 shrink-0">
-                        <Button variant="ghost" size="sm" onClick={clearResult}>Edit</Button>
-                        <Button variant="ghost" size="sm">Open</Button>
+                        <Button variant="ghost" size="sm" onClick={() => editPlan(p)}>Edit</Button>
+                        <Button variant="ghost" size="sm" onClick={() => openPlan(p)}>Open</Button>
                       </div>
                     </div>
                     <p className="text-xs text-muted mt-2 line-clamp-2">{p.plan_text}</p>

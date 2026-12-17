@@ -1,47 +1,75 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api, { apiErrorMessage } from '../api/client';
+import { useConfig } from '../context/ConfigContext.jsx';
 import { tzs, dateShort } from '../lib/format';
 import { Button, Select, Input, Badge, Alert, PageLoader } from '../components/ui.jsx';
 
 const toneFor = { pending: 'warn', confirmed: 'success', cancelled: 'danger', completed: 'neutral', successful: 'success', failed: 'danger', refunded: 'neutral' };
 const METHODS = [['mpesa', 'M-Pesa'], ['tigopesa', 'Tigo Pesa'], ['airtelmoney', 'Airtel Money'], ['halopesa', 'HaloPesa']];
-const isMock = import.meta.env.VITE_PAYMENT_PROVIDER !== 'selcom'; // dev helper only shown for the mock provider
 
 export default function BookingDetail() {
   const { id } = useParams();
+  const { config } = useConfig();
   const [booking, setBooking] = useState(null);
   const [method, setMethod] = useState('mpesa');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [checkoutUrl, setCheckoutUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [notFound, setNotFound] = useState(false);
 
-  const load = useCallback(() => {
-    api.get(`/bookings/${id}`).then((r) => setBooking(r.data.data)).catch(() => setNotFound(true));
-  }, [id]);
+  const provider = config?.payments?.provider;
+  const mockCheckoutEnabled = Boolean(config?.payments?.mockCheckoutEnabled);
+  const isMockProvider = provider === 'mock';
+
+  const load = useCallback(({ silent = false } = {}) => api.get(`/bookings/${id}`)
+    .then((r) => {
+      setBooking(r.data.data);
+    })
+    .catch((err) => {
+      if (err?.response?.status === 404) setNotFound(true);
+      else if (!silent) setError((prev) => prev || apiErrorMessage(err, 'Could not load booking'));
+    }), [id]);
 
   useEffect(() => { load(); }, [load]);
 
+  const hasPending = Boolean(booking?.payments?.some((p) => p.status === 'pending'));
+
   // Poll while a payment is in flight so the UI updates once the webhook confirms it.
   useEffect(() => {
-    if (!booking) return;
-    const hasPending = booking.payments.some((p) => p.status === 'pending');
-    if (!hasPending) return;
-    const t = setInterval(load, 3000);
+    if (!hasPending) return undefined;
+    const t = setInterval(() => load({ silent: true }), 3000);
     return () => clearInterval(t);
-  }, [booking, load]);
+  }, [hasPending, load]);
 
   const pay = async (e) => {
     e.preventDefault();
-    setError(''); setInfo(''); setBusy(true);
+    setError(''); setInfo(''); setCheckoutUrl(''); setBusy(true);
     try {
       const { data } = await api.post('/payments', { bookingId: id, method, phone });
       setInfo(data.message || 'Payment initiated. Approve the prompt on your phone.');
-      load();
+      if (data.checkoutUrl) {
+        setCheckoutUrl(data.checkoutUrl);
+        window.open(data.checkoutUrl, '_blank', 'noopener,noreferrer');
+      }
+      load({ silent: true });
     } catch (err) {
       setError(apiErrorMessage(err, 'Could not start payment'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const refreshPayment = async (paymentId) => {
+    setBusy(true); setError(''); setInfo('');
+    try {
+      const { data } = await api.post(`/payments/${paymentId}/refresh`);
+      setInfo(data.message || 'Payment status refreshed.');
+      load({ silent: true });
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not refresh payment status'));
     } finally {
       setBusy(false);
     }
@@ -51,7 +79,7 @@ export default function BookingDetail() {
     setBusy(true);
     try {
       await api.post(`/payments/${paymentId}/mock-complete`, { success });
-      load();
+      load({ silent: true });
     } catch (err) {
       setError(apiErrorMessage(err));
     } finally {
@@ -64,7 +92,7 @@ export default function BookingDetail() {
     setBusy(true);
     try {
       await api.post(`/bookings/${id}/cancel`);
-      load();
+      load({ silent: true });
     } catch (err) {
       setError(apiErrorMessage(err));
     } finally {
@@ -75,7 +103,9 @@ export default function BookingDetail() {
   if (notFound) return <div className="px-6 py-16 text-center text-muted">Booking not found.</div>;
   if (!booking) return <PageLoader />;
 
-  const canPay = booking.status === 'pending' && !booking.payments.some((p) => p.status === 'pending' || p.status === 'successful');
+  const payments = booking.payments || [];
+  const canPay = booking.status === 'pending' && !payments.some((p) => p.status === 'pending' || p.status === 'successful');
+  const payAmount = booking.depositTzs != null ? booking.depositTzs : booking.totalTzs;
 
   return (
     <div className="max-w-xl mx-auto px-6 py-12">
@@ -89,19 +119,35 @@ export default function BookingDetail() {
       <div className="border border-line rounded-xl p-5 mb-6">
         <div className="flex justify-between text-sm mb-2"><span className="text-muted">Customer</span><span>{booking.customer.name}</span></div>
         <div className="flex justify-between text-sm mb-2"><span className="text-muted">Seats</span><span>{booking.seats}</span></div>
-        <div className="flex justify-between font-semibold pt-2 border-t border-line"><span>Total</span><span>{tzs(booking.totalTzs)}</span></div>
+        {booking.discountTzs > 0 && (
+          <div className="flex justify-between text-sm mb-2"><span className="text-muted">Discount</span><span>−{tzs(booking.discountTzs)}</span></div>
+        )}
+        <div className="flex justify-between text-sm mb-2 pt-2 border-t border-line"><span className="text-muted">Total</span><span>{tzs(booking.totalTzs)}</span></div>
+        <div className="flex justify-between text-sm mb-2"><span className="text-muted">Amount paid</span><span>{tzs(booking.amountPaidTzs || 0)}</span></div>
+        {booking.amountDueTzs > 0 && (
+          <div className="flex justify-between text-sm mb-2"><span className="text-muted">Amount due</span><span>{tzs(booking.amountDueTzs)}</span></div>
+        )}
+        {booking.depositTzs != null && (
+          <div className="flex justify-between text-sm"><span className="text-muted">Deposit required</span><span>{tzs(booking.depositTzs)}</span></div>
+        )}
       </div>
 
-      {booking.payments.length > 0 && (
+      {payments.length > 0 && (
         <div className="mb-6">
           <h3 className="font-semibold text-sm mb-2">Payments</h3>
           <div className="space-y-2">
-            {booking.payments.map((p) => (
-              <div key={p.id} className="flex items-center justify-between border border-line rounded-lg px-3 py-2 text-sm">
-                <span>{p.method} · {tzs(p.amountTzs)}</span>
+            {payments.map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border border-line rounded-lg px-3 py-2 text-sm">
+                <div>
+                  <div>{p.method} · {tzs(p.amountTzs)}</div>
+                  {p.refundRef && <div className="text-xs text-muted">Refund ref: {p.refundRef}</div>}
+                </div>
                 <div className="flex items-center gap-2">
                   <Badge tone={toneFor[p.status]}>{p.status}</Badge>
-                  {isMock && p.status === 'pending' && (
+                  {p.status === 'pending' && provider && !isMockProvider && (
+                    <button onClick={() => refreshPayment(p.id)} disabled={busy} className="text-xs text-gp font-semibold hover:underline cursor-pointer disabled:opacity-50">Refresh status</button>
+                  )}
+                  {mockCheckoutEnabled && p.status === 'pending' && (
                     <>
                       <button onClick={() => mockComplete(p.id, true)} className="text-xs text-green-700 font-semibold hover:underline cursor-pointer">simulate paid</button>
                       <button onClick={() => mockComplete(p.id, false)} className="text-xs text-red-700 font-semibold hover:underline cursor-pointer">simulate failed</button>
@@ -115,7 +161,16 @@ export default function BookingDetail() {
       )}
 
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
-      {info && <div className="mb-4"><Alert tone="success">{info}</Alert></div>}
+      {info && (
+        <div className="mb-4 space-y-2">
+          <Alert tone="success">{info}</Alert>
+          {checkoutUrl && (
+            <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-semibold text-gp hover:underline">
+              Open checkout page →
+            </a>
+          )}
+        </div>
+      )}
 
       {canPay && (
         <form onSubmit={pay} className="border border-line rounded-xl p-5 mb-6 space-y-3">
@@ -124,7 +179,7 @@ export default function BookingDetail() {
             {METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
           </Select>
           <Input label="Phone number" placeholder="07XX XXX XXX" required value={phone} onChange={(e) => setPhone(e.target.value)} />
-          <Button type="submit" disabled={busy} className="w-full justify-center">{busy ? 'Starting…' : `Pay ${tzs(booking.totalTzs)}`}</Button>
+          <Button type="submit" disabled={busy} className="w-full justify-center">{busy ? 'Starting…' : `Pay ${tzs(payAmount)}`}</Button>
         </form>
       )}
 

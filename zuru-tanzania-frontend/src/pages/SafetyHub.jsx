@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button, Badge, Card, EmptyState, Alert } from '../components/ui.jsx';
+import { Button, Card } from '../components/ui.jsx';
 import safetyImg from '../assets/safety.svg?url';
 
 const safetyBanner = {

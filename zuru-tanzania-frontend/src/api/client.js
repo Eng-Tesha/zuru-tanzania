@@ -3,20 +3,21 @@ import axios from 'axios';
 // ---------------------------------------------------------------------------
 // Zuru Tanzania — frontend API client
 //
-// Runs on http://localhost:3000. During development Vite proxies /api to the
-// backend (http://localhost:4000) so the browser only ever speaks to one
-// origin. In production the same module is used against a same-origin or
-// deployed API base URL — set VITE_API_URL before building.
+// Runs on http://localhost:5173 (or 3000). During development Vite proxies
+// /api to the backend (http://localhost:4000) so the browser only ever speaks
+// to one origin. In production the same module is used against a same-origin
+// or deployed API base URL — set VITE_API_URL before building.
 //
 // Backend response contract (see backend README):
-//   single:  { "data": { ... } }//   list:    { "data": [ ... ], "meta": { page, limit, total, totalPages } }
+//   single:  { "data": { ... } }
+//   list:    { "data": [ ... ], "meta": { page, limit, total, totalPages } }
 //   error:   { "error": { "code", "message", "details": [ { "path", "message" } ] } }
 //
 // Auth contract:
-//   login/register  -> { accessToken, refreshToken, user }
-//   refresh         -> { accessToken, refreshToken, user }
-//   me              -> { user: { id, name, email, phone, role, avatarUrl, emailVerified } }
-//   tokens          -> accessToken lives in memory; refreshToken lives in localStorage
+//   login/register/google -> { accessToken, refreshToken, user }
+//   refresh               -> { accessToken, refreshToken }
+//   me                    -> { user: { id, name, email, phone, role, avatarUrl, emailVerified } }
+//   tokens                -> accessToken lives in memory; refreshToken lives in localStorage
 // ---------------------------------------------------------------------------
 
 const BASE_URL = import.meta.env.VITE_API_URL || '/api';
@@ -25,8 +26,7 @@ let accessToken = null;
 let onAuthChange = () => {};
 let refreshPromise = null;
 
-export const setOnAuthChange = (fn) => { onAuthChange = fn;
-};
+export const setOnAuthChange = (fn) => { onAuthChange = fn; };
 
 export const getAccessToken = () => accessToken;
 
@@ -59,7 +59,7 @@ api.interceptors.request.use((config) => {
 
 /**
  * Turn a stored refresh token into a live access token.
- * Backend: POST /auth/refresh  { refreshToken } -> { accessToken, refreshToken, user }
+ * Backend: POST /auth/refresh  { refreshToken } -> { accessToken, refreshToken }
  */
 export async function tryRefresh() {
   const refreshToken = localStorage.getItem('zuru_refresh_token');
@@ -101,7 +101,7 @@ api.interceptors.response.use(
         refreshPromise = null;
         config.headers.Authorization = `Bearer ${newToken}`;
         return api(config);
-      } catch (refreshError) {
+      } catch {
         // Refresh genuinely failed (invalid/expired/revoked token).
         refreshPromise = null;
         clearSession();
@@ -116,9 +116,14 @@ api.interceptors.response.use(
 // ---------------------------------------------------------------------------
 // Typed endpoint modules (mirror the backend /api/* surface).
 // ---------------------------------------------------------------------------
+export const config = {
+  get: () => api.get('/config'),
+};
+
 export const auth = {
   login: (email, password) => api.post('/auth/login', { email, password }),
   register: (payload) => api.post('/auth/register', payload),
+  google: (credential) => api.post('/auth/google', { credential }),
   logout: (refreshToken) => api.post('/auth/logout', { refreshToken }),
   logoutAll: () => api.post('/auth/logout-all'),
   refresh: (refreshToken) => api.post('/auth/refresh', { refreshToken }),
@@ -173,7 +178,8 @@ export const payments = {
   booking: (bookingId) => api.get(`/payments/booking/${bookingId}`),
   webhook: (payload) => api.post('/payments/webhook', payload),
   refresh: (id, token) => api.post(`/payments/${id}/refresh`, {}, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
-  refund: (id, token) => api.post(`/payments/${id}/refund`, {}, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+  refund: (id, reason, token) =>
+    api.post(`/payments/${id}/refund`, reason ? { reason } : {}, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
   mockComplete: (id, payload) => api.post(`/payments/${id}/mock-complete`, payload),
   callbacks: {
     selcom: (payload) => api.post('/payments/callback/selcom', payload),
@@ -194,9 +200,22 @@ export const reviews = {
   delete: (id, token) => api.delete(`/reviews/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
 };
 
+// Multipart image upload. Pass a File, an array of Files, or a prebuilt FormData.
+// The backend expects the multipart field name `images` (max 5 files).
 export const uploads = {
-  upload: (kind, ownerId, form, token) =>
-    api.post(`/uploads/${kind}/${ownerId}`, form, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+  upload: (kind, ownerId, files) => {
+    let form;
+    if (typeof FormData !== 'undefined' && files instanceof FormData) {
+      form = files;
+    } else {
+      form = new FormData();
+      const list = Array.isArray(files) ? files : [files];
+      for (const file of list) {
+        if (file) form.append('images', file);
+      }
+    }
+    return api.post(`/uploads/${kind}/${ownerId}`, form);
+  },
   delete: (id, token) => api.delete(`/uploads/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
 };
 
@@ -218,8 +237,3 @@ export const chat = {
 // Default export is the axios instance, matching the existing UI import
 // `import api from '../api/client'`.
 export default api;
-
-
-
-
-  

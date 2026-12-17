@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/client';
-import { Button, Card, EmptyState } from '../components/ui.jsx';
+import { Button, Card } from '../components/ui.jsx';
 import offlineImg from '../assets/offline.svg?url';
 
 const offlineBanner = {
@@ -18,9 +18,12 @@ export default function OfflineMode() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setFetched(false);
-    api.get('/tours', { params: { limit: 6 } }).then((r) => setTours(r.data.data)).catch(() => {});
-    setFetched(true);
+    let alive = true;
+    api.get('/tours', { params: { limit: 6 } })
+      .then((r) => { if (alive) setTours(r.data.data || []); })
+      .catch(() => {})
+      .finally(() => { if (alive) setFetched(true); });
+    return () => { alive = false; };
   }, []);
 
   const refresh = useCallback(async () => {

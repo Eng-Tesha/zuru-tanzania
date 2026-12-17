@@ -11,11 +11,6 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Known shell entries from a fresh `vite build` — path-only so it works even if
-// the exact name changes between builds.
-const ASSETS = [];
-const PRECACHE = ['/'];
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;

@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import { useLanguage } from '../lib/i18n.jsx';
 
+const YEAR = new Date().getFullYear();
+
 // Only links to pages that exist in App.jsx.
 const COLUMNS = [
   {
@@ -76,7 +78,7 @@ export default function Footer() {
 
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
           <span className="text-xs text-muted">
-            © {new Date().getFullYear()} Zuru Tanzania. All rights reserved.
+            © {YEAR} Zuru Tanzania. All rights reserved.
           </span>
           <Link to="/language" className="rounded-full border border-line bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-white/60">
             {locale.toUpperCase()} · TZS

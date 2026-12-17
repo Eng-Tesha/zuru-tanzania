@@ -1,11 +1,7 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../components/ui.jsx';
-
-const STATS = [
-  { label: 'Visited places', value: '12' },
-  { label: 'Tours booked', value: '5' },
-  { label: 'Saved trips', value: '3' },
-  { label: 'Total attractions', value: '8' },
-];
+import { useAuth } from '../context/AuthContext.jsx';
 
 const TABS = [
   { icon: '⌂', label: 'Search All' },
@@ -35,8 +31,18 @@ const CARDS = [
   },
 ];
 
+const initialsOf = (name) =>
+  (name || 'U')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
+
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = 'Search All';
+  const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState('Search All');
 
   return (
     <div className="min-h-screen bg-cream flex flex-col">
@@ -45,40 +51,44 @@ export default function Dashboard() {
           {/* Top navigation header */}
           <nav className="flex items-center justify-between w-full max-w-6xl">
             <div className="flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#008F62]">
+              <Link
+                to="/"
+                aria-label="Zuru Tanzania home"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#008F62]"
+              >
                 <svg viewBox="0 0 24 24" className="h-6 w-6 text-white" fill="currentColor" aria-hidden="true">
                   <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15.5v-9l6 4.5-6 4.5z" />
                 </svg>
-              </div>
+              </Link>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
-              <button
-                type="button"
+              <Link
+                to="/plan"
                 className="flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface hover:text-ink transition"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#E8B84B]" fill="currentColor" aria-hidden="true">
                   <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15.5v-9l6 4.5-6 4.5z" />
                 </svg>
                 <span className="hidden sm:inline">Plan with AI</span>
-              </button>
+              </Link>
 
-              <button type="button" className="text-sm font-semibold text-[#172B25] hover:underline">
+              <Link to="/places" className="text-sm font-semibold text-[#172B25] hover:underline">
                 Discover
-              </button>
+              </Link>
 
-              <button
-                type="button"
+              <Link
+                to="/bookings"
                 className="relative flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface hover:text-ink transition"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#E8B84B]" fill="currentColor" aria-hidden="true">
                   <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                 </svg>
                 <span className="hidden sm:inline">Saved</span>
-              </button>
+              </Link>
 
-              <button
-                type="button"
+              <Link
+                to="/currency"
                 className="relative flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface hover:text-ink transition"
               >
                 <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#008F62]" fill="currentColor" aria-hidden="true">
@@ -88,22 +98,34 @@ export default function Dashboard() {
                 <span className="inline-flex items-center rounded-full bg-[#008F62] px-2 py-0.5 text-[10px] font-bold text-white">
                   NEW
                 </span>
-              </button>
+              </Link>
 
-              <button
-                type="button"
-                className="flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface hover:text-ink transition"
-              >
-                <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#172B25]" fill="currentColor" aria-hidden="true">
-                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-                </svg>
-                <img
-                  src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&q=80"
-                  alt="User profile"
-                  className="h-8 w-8 rounded-full object-cover border-2 border-white shadow-sm"
+              {user ? (
+                <Link
+                  to="/profile"
                   aria-label="User profile"
-                />
-              </button>
+                  className="flex items-center justify-center rounded-full border border-line bg-white transition hover:bg-surface"
+                >
+                  {user.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.name || 'User profile'}
+                      className="h-10 w-10 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#008F62] text-sm font-bold text-white">
+                      {initialsOf(user.name)}
+                    </span>
+                  )}
+                </Link>
+              ) : (
+                <Link
+                  to="/login"
+                  className="flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface hover:text-ink transition"
+                >
+                  Sign in
+                </Link>
+              )}
             </div>
           </nav>
 
@@ -151,10 +173,10 @@ export default function Dashboard() {
                   placeholder="Places to go, things to do, hotels..."
                   className="w-full bg-transparent text-sm text-[#5A5A55] placeholder:font-display placeholder:text-[#5A5A55] outline-none"
                 />
-                <button type="button" className="text-sm font-semibold text-[#1A5C38]">
+                <Link to="/plan" className="text-sm font-semibold text-[#1A5C38]">
                   Ask AI
-                </button>
-                <Button variant="primary" className="!px-7 !py-3 !text-sm font-bold">
+                </Link>
+                <Button as={Link} to="/places" variant="primary" className="!px-7 !py-3 !text-sm font-bold">
                   Search
                 </Button>
               </div>

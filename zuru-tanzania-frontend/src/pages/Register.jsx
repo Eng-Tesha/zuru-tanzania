@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useConfig } from '../context/ConfigContext.jsx';
 import { apiErrorMessage } from '../api/client';
 import { Alert } from '../components/ui.jsx';
 import GoogleButton from '../components/GoogleButton.jsx';
@@ -12,17 +13,22 @@ const labelClass = 'mb-1.5 block text-sm font-semibold text-ink';
 
 export default function Register() {
   const { register, loginWithGoogle } = useAuth();
+  const { config } = useConfig();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const googleReady = Boolean(config?.google?.enabled && config?.google?.clientId);
 
   const submit = async (e) => {
     e.preventDefault();
     setError('');
     setBusy(true);
     try {
-      await register(form);
+      const payload = { name: form.name.trim(), email: form.email.trim(), password: form.password };
+      // The backend validates phone on presence, so omit it when left blank.
+      if (form.phone.trim()) payload.phone = form.phone.trim();
+      await register(payload);
       navigate('/');
     } catch (err) {
       setError(apiErrorMessage(err, 'Could not create your account'));
@@ -139,7 +145,13 @@ export default function Register() {
             >
               {busy ? 'Creating…' : 'Create account'}
             </button>
-            <GoogleButton onCredential={handleGoogle} text="signup_with" />
+            {googleReady && (
+              <GoogleButton
+                onCredential={handleGoogle}
+                text="signup_with"
+                clientId={config.google.clientId}
+              />
+            )}
           </div>
         </form>
       </div>

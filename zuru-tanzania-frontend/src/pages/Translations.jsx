@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../api/client';
-import { Button, Input, Select, Card, Badge, EmptyState, PageLoader } from '../components/ui.jsx';
+import api, { apiErrorMessage } from '../api/client';
+import { useAuth } from '../context/AuthContext.jsx';
+import { Button, Input, Select, Card, Alert, PageLoader } from '../components/ui.jsx';
 import translationsImg from '../assets/translations.svg?url';
 
 const translationsBanner = {
@@ -13,48 +14,63 @@ const translationsBanner = {
 
 const SUPPORTED = [
   { code: 'en', label: 'English', flag: '🇬🇧' },
-  { code: 'sw', label: 'Swahili', flag: '🇨🇩' },
+  { code: 'sw', label: 'Swahili', flag: '🇹🇿' },
   { code: 'fr', label: 'French', flag: '🇫🇷' },
   { code: 'de', label: 'German', flag: '🇩🇪' },
 ];
 
 export default function Translations() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
   const [phrases, setPhrases] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [locale, setLocale] = useState('en');
   const [key, setKey] = useState('');
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
+  const [msg, setMsg] = useState({ type: '', text: '' });
 
   useEffect(() => {
-    api.get('/ai/phrases').then((r) => {
-      const m = r.data || {};
-      const base = m[locale] || {};
-      setPhrases(m);
-      setKey(prev => prev);
-    }).catch(() => setPhrases({}));
-  }, [locale]);
+    let alive = true;
+    api
+      .get('/ai/phrases')
+      .then((r) => {
+        if (alive) setPhrases(r.data?.data || {});
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setPhrases({});
+        setLoadError(apiErrorMessage(err, 'Could not load translations'));
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  const hasKey = (k) => phrases?.[locale]?.[k] !== undefined;
-
-  const listRows = () => Object.keys(phrases?.[locale] || {}).map((k) => ({ key: k, value: phrases[locale][k] }));
+  const current = SUPPORTED.find((l) => l.code === locale);
+  const rows = Object.entries(phrases?.[locale] || {}).map(([k, v]) => ({ key: k, value: v }));
 
   const saveKey = async (e) => {
     e.preventDefault();
     if (!key.trim() || !value.trim()) return;
     setBusy(true);
-    setMsg('');
+    setMsg({ type: '', text: '' });
     try {
-      await api.post('/ai/phrases', { key: key.trim(), locale, value: value.trim() });
+      const res = await api.post('/ai/phrases', { key: key.trim(), locale, value: value.trim() });
+      const saved = res.data?.data || { key: key.trim(), locale, value: value.trim() };
       setPhrases((p) => ({
         ...p,
-        [locale]: { ...p?.[locale], [key.trim()]: value.trim() },
+        [saved.locale]: { ...(p?.[saved.locale] || {}), [saved.key]: saved.value },
       }));
       setKey('');
       setValue('');
-      setMsg('Saved.');
-    } catch {
-      setMsg('Save failed.');
+      setMsg({ type: 'success', text: 'Saved.' });
+    } catch (err) {
+      setMsg({ type: 'error', text: apiErrorMessage(err, 'Save failed.') });
     } finally {
       setBusy(false);
     }
@@ -74,46 +90,49 @@ export default function Translations() {
             </div>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className={`grid gap-6 ${isAdmin ? 'md:grid-cols-2' : ''}`}>
+            {isAdmin && (
+              <Card>
+                <h2 className="font-display font-semibold text-xl mb-4">Add or edit a translation</h2>
+                <form onSubmit={saveKey} className="space-y-3">
+                  <p className="text-sm text-muted">
+                    Editing: {current?.flag} {current?.label}
+                  </p>
+                  <Input
+                    label="Key"
+                    placeholder="e.g. menu.destinations"
+                    value={key}
+                    onChange={(e) => setKey(e.target.value)}
+                  />
+                  <Input
+                    label="Value"
+                    placeholder="Translation in the selected language"
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                  />
+                  <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
+                  {msg.text && <Alert tone={msg.type === 'success' ? 'success' : 'error'}>{msg.text}</Alert>}
+                </form>
+              </Card>
+            )}
+
             <Card>
-              <h2 className="font-display font-semibold text-xl mb-4">Add or edit a translation</h2>
-              <form onSubmit={saveKey} className="space-y-3">
+              <div className="mb-4 space-y-3">
+                <h2 className="font-display font-semibold text-xl">Translations</h2>
                 <Select label="Locale" value={locale} onChange={(e) => setLocale(e.target.value)}>
                   {SUPPORTED.map((l) => <option key={l.code} value={l.code}>{l.flag} {l.label}</option>)}
                 </Select>
-                <Input
-                  label="Key"
-                  placeholder="e.g. menu.destinations"
-                  value={key}
-                  onChange={(e) => setKey(e.target.value)}
-                  disabled={!phrases?.[locale]}
-                />
-                <Input
-                  label="Value"
-                  placeholder="Translation in the selected language"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  disabled={!phrases?.[locale]}
-                />
-                <Button type="submit" disabled={busy || !phrases?.[locale]}>{busy ? 'Saving…' : 'Save'}</Button>
-                {msg && <div className="text-sm text-emerald-700">{msg}</div>}
-              </form>
-            </Card>
-
-            <Card>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="font-display font-semibold text-xl">Current locale: {SUPPORTED.find((l) => l.code === locale)?.flag} {SUPPORTED.find((l) => l.code === locale)?.label}</h2>
-                <Button variant="outline" size="sm" onClick={() => setLocale('en')}>Change</Button>
               </div>
-              {!phrases ? <PageLoader /> : (
+              {loadError && <div className="mb-3"><Alert>{loadError}</Alert></div>}
+              {loading ? <PageLoader /> : (
                 <div className="max-h-80 overflow-auto space-y-2 pr-2">
-                  {listRows().map(({ key: k, value }) => (
+                  {rows.map(({ key: k, value: v }) => (
                     <div key={k} className="flex items-center justify-between border border-line rounded-xl px-3 py-2">
                       <code className="text-xs text-muted max-w-[40%] truncate">{k}</code>
-                      <span className="text-sm text-ink truncate">{value}</span>
+                      <span className="text-sm text-ink truncate">{v}</span>
                     </div>
                   ))}
-                  {listRows().length === 0 && <p className="text-sm text-muted">No translations yet for this language.</p>}
+                  {rows.length === 0 && <p className="text-sm text-muted">No translations yet for this language.</p>}
                 </div>
               )}
             </Card>

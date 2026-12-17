@@ -11,8 +11,6 @@ export default function Hotels() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setError('');
     api
       .get('/hotels', { params: q ? { q } : {} })
       .then(({ data }) => { if (alive) setItems(data.data || []); })
@@ -34,7 +32,7 @@ export default function Hotels() {
         <input
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => { setQ(e.target.value); setLoading(true); setError(''); }}
           placeholder="Search stays by name or city…"
           className="mt-4 w-full max-w-md rounded-lg border border-gray-300 px-4 py-2.5 text-sm focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600"
         />

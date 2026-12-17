@@ -12,8 +12,6 @@ export default function Hospitals() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setError('');
     const params = {};
     if (q) params.q = q;
     if (emergencyOnly) params.emergency = 'true';
@@ -39,7 +37,7 @@ export default function Hospitals() {
           <input
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => { setQ(e.target.value); setLoading(true); setError(''); }}
             placeholder="Search by name, city or speciality…"
             className="w-full max-w-md rounded-lg border border-gray-300 px-4 py-2.5 text-sm focus:border-green-600 focus:outline-none focus:ring-1 focus:ring-green-600"
           />
@@ -47,7 +45,7 @@ export default function Hospitals() {
             <input
               type="checkbox"
               checked={emergencyOnly}
-              onChange={(e) => setEmergencyOnly(e.target.checked)}
+              onChange={(e) => { setEmergencyOnly(e.target.checked); setLoading(true); setError(''); }}
               className="h-4 w-4 rounded border-gray-300 text-green-700 focus:ring-green-600"
             />
             Emergency only

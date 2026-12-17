@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -54,25 +54,30 @@ export default function Navbar() {
   // i18n.jsx exposes locale and setLocale, not language and setLanguage.
   const { locale, supported } = useLanguage();
 
-  const [menuOpen, setMenuOpen] = useState(false);
-
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  // The mobile menu is keyed by pathname, so navigating to another page closes it.
+  const [menu, setMenu] = useState({ open: false, path: pathname });
+  const menuOpen = menu.open && menu.path === pathname;
+  const toggleMenu = () => setMenu((m) => ({ open: !(m.open && m.path === pathname), path: pathname }));
 
   const currentLanguage = supported?.find((item) => item.code === locale);
   const langLabel = `${(currentLanguage?.code || locale || 'en').toUpperCase()} · TZS`;
 
   const canManage = ['admin', 'operator'].includes(user?.role);
-
-  // Close the mobile menu whenever the page changes.
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
+  const userInitials = (user?.name || 'U')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join('')
+    .toUpperCase();
 
   const handleLogout = async () => {
     try {
       await logout();
-      setMenuOpen(false);
+      setMenu({ open: false, path: pathname });
       navigate('/');
     } catch (error) {
       console.error('Unable to sign out:', error);
@@ -141,13 +146,19 @@ export default function Navbar() {
             <Link
               to="/profile"
               aria-label="User profile"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-[#172B25] transition-colors hover:bg-surface"
+              className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-line bg-white text-[#172B25] transition-colors hover:bg-surface"
             >
-              <img
-                src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=240&q=80"
-                alt="User profile"
-                className="h-8 w-8 rounded-full object-cover"
-              />
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name || 'User profile'}
+                  className="h-8 w-8 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#008F62] text-xs font-bold text-white">
+                  {userInitials}
+                </span>
+              )}
             </Link>
           ) : (
             <>
@@ -175,7 +186,7 @@ export default function Navbar() {
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation"
           className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface lg:hidden"
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={toggleMenu}
         >
           <Icon size={22}>
             {menuOpen ? (

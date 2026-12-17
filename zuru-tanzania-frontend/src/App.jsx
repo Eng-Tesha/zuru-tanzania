@@ -5,7 +5,6 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import ChatBot from './components/ChatBot.jsx';
 
 import Home from './pages/Home.jsx';
-import Dashboard from './pages/Dashboard.jsx';
 import Destinations from './pages/Destinations.jsx';
 import DestinationDetail from './pages/DestinationDetail.jsx';
 import Places from './pages/Places.jsx';
@@ -14,6 +13,9 @@ import Tours from './pages/Tours.jsx';
 import TourDetail from './pages/TourDetail.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
+import VerifyEmail from './pages/VerifyEmail.jsx';
 import Profile from './pages/Profile.jsx';
 import MyBookings from './pages/MyBookings.jsx';
 import BookingDetail from './pages/BookingDetail.jsx';
@@ -66,6 +68,9 @@ export default function App() {
           <Route path="/map" element={<AttractionsMap />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/bookings" element={<ProtectedRoute><MyBookings /></ProtectedRoute>} />
           <Route path="/bookings/:id" element={<ProtectedRoute><BookingDetail /></ProtectedRoute>} />
@@ -82,7 +87,7 @@ export default function App() {
 
           {/* Public addition: AI assistant + safety-first content. */}
           <Route path="/safety" element={<SafetyHub />} />
-          <Route path="/plan" element={<PlannerPage />} />
+          <Route path="/plan" element={<ProtectedRoute><PlannerPage /></ProtectedRoute>} />
           <Route path="/offline" element={<OfflineMode />} />
           <Route path="/language" element={<LanguageSwitcher />} />
           <Route path="/translations" element={<Translations />} />

@@ -44,32 +44,34 @@ function readStoredLocale() {
 
 export function LanguageProvider({ children }) {
   const [locale, setLocaleState] = useState(readStoredLocale);
-  const [dict, setDict] = useState(EN_DEFAULTS);
-  const [loaded, setLoaded] = useState(false);
+  // Fetched phrases tagged with the locale they belong to, so a stale response
+  // is never shown after switching languages.
+  const [fetched, setFetched] = useState(null);
 
   // Load the chosen locale's phrases from the backend once, and reload on change.
   useEffect(() => {
-    let alive = true;
     if (locale === 'en') {
-      setDict(EN_DEFAULTS);
-      setLoaded(true);
       document.documentElement.lang = 'en';
       return undefined;
     }
+    let alive = true;
     api.get('/ai/phrases', { params: { locale } })
       .then((r) => {
         if (!alive) return;
         const phrases = r.data?.data?.[locale];
         // Merge over English so missing keys fall back to English text.
-        setDict({ ...EN_DEFAULTS, ...(phrases || {}) });
+        setFetched({ locale, dict: { ...EN_DEFAULTS, ...(phrases || {}) } });
         document.documentElement.lang = locale;
       })
       .catch(() => {
-        if (alive) setDict(EN_DEFAULTS); // offline: keep English fallback
-      })
-      .finally(() => alive && setLoaded(true));
+        // offline: keep English fallback
+        if (alive) setFetched({ locale, dict: EN_DEFAULTS });
+      });
     return () => { alive = false; };
   }, [locale]);
+
+  const dict = locale === 'en' || fetched?.locale !== locale ? EN_DEFAULTS : fetched.dict;
+  const loaded = locale === 'en' || fetched?.locale === locale;
 
   const setLocale = useCallback((code) => {
     const known = SUPPORTED.find((s) => s.code === code);
@@ -97,6 +99,7 @@ export function LanguageProvider({ children }) {
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 
+// oxlint-disable-next-line react/only-export-components
 export function useLanguage() {
   const ctx = useContext(LangContext);
   if (!ctx) {

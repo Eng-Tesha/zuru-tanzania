@@ -1,76 +1,56 @@
 import { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import api from '../api/client';
-import { PageLoader, EmptyState, Badge, Button, Alert } from '../components/ui.jsx';
-import { palette } from '../lib/palette.js';
-
-const PLACE_IMAGES = {
-  serengeti: 'https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?w=1600&q=78&auto=format&fit=crop',
-  ngoro: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=1600&q=78&auto=format&fit=crop',
-  kilim: 'https://images.unsplash.com/photo-1506905925048-f3aa8d0e8aac?w=1600&q=78&auto=format&fit=crop',
-  tarang: 'https://images.unsplash.com/photo-1522492946161-66947051408a?w=1600&q=78&auto=format&fit=crop',
-  zanz: 'https://images.unsplash.com/photo-1532614877803-6749de87b034?w=1600&q=78&auto=format&fit=crop',
-  mafia: 'https://images.unsplash.com/photo-1506905925048-f3aa8d0e8aac?w=1600&q=78&auto=format&fit=crop',
-  stone: 'https://images.unsplash.com/photo-1514031877743-99ad889c394b?w=1600&q=78&auto=format&fit=crop',
-  jama: 'https://images.unsplash.com/photo-1512106877356-c9c1b3a3f5ce?w=1600&q=78&auto=format&fit=crop',
-};
+import { PageLoader, EmptyState, Badge } from '../components/ui.jsx';
+import { placeImage } from '../data/image.js';
 
 const TONE = {
-  national_park: 'text-green-800 bg-green-50 border-green-200',
-  historic_site: 'text-ink bg-cream border-border',
-  beach: 'text-gold-800 bg-gold-50 border-gold-200',
-  attraction: 'text-blue-800 bg-blue-50 border-blue-200',
+  national_park: 'success',
+  historic_site: 'neutral',
+  beach: 'gold',
+  attraction: 'accent',
+  museum: 'info',
 };
 
 export default function PlaceDetail() {
   const { slug } = useParams();
-  const navigate = useNavigate();
-  const [place, setPlace] = useState(null);
-  const [images, setImages] = useState([]);
-  const [notFound, setNotFound] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState({ slug: null, place: null, images: [], notFound: false });
 
   useEffect(() => {
-    setPlace(null);
-    setNotFound(false);
+    let alive = true;
     api.get(`/places/${slug}`)
       .then((r) => {
+        if (!alive) return;
         const p = r.data.data;
-        setPlace(p);
-        api.get(`/places/${slug}/images`).then((r) => setImages(r.data.data)).catch(() => {});
+        setState({ slug, place: p, images: [], notFound: false });
+        api.get(`/places/${slug}/images`)
+          .then((res) => {
+            if (!alive) return;
+            setState((prev) => (prev.slug === slug ? { ...prev, images: res.data.data || [] } : prev));
+          })
+          .catch(() => {});
       })
-      .catch(() => setNotFound(true));
+      .catch(() => {
+        if (alive) setState({ slug, place: null, images: [], notFound: true });
+      });
+    return () => { alive = false; };
   }, [slug]);
 
-  const addFavorite = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      // Backend placeholder for the future wishlist API. The UI still moves the
-      // user along so the flow is interactive in-development.
-      await new Promise((r) => setTimeout(r, 600));
-      navigate('/places');
-    } catch {
-      setBusy(false);
-    } finally {
-      setBusy(false);
-    }
-  };
+  // Ignore data fetched for a previously viewed place.
+  const place = state.slug === slug ? state.place : null;
+  const images = state.slug === slug ? state.images : [];
+  const notFound = state.slug === slug && state.notFound;
 
   if (notFound) return <EmptyState title="Place not found" hint="It may be unpublished or removed." />;
   if (!place) return <PageLoader />;
 
-  const primaryImage = place.coverImage || PLACE_IMAGES[place.slug?.split('-').pop()] || PLACE_IMAGES.jama;
+  const primaryImage = placeImage(place, 1600);
 
   return (
     <div>
       {/* Hero */}
       <div className="relative h-72 md:h-96">
-        {primaryImage ? (
-          <img src={primaryImage} alt={place.name} className="absolute inset-0 w-full h-full object-cover" />
-        ) : (
-          <div className={`absolute inset-0 bg-gradient-to-br from-gd to-gd`} />
-        )}
+        <img src={primaryImage} alt={place.name} className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-14">
           <div className="flex flex-wrap items-center gap-2">

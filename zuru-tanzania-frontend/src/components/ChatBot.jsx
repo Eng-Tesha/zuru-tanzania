@@ -1,15 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { chat, apiErrorMessage } from '../api/client';
 
 export default function ChatBot() {
-  useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [conversationId, setConversationId] = useState(null);
+  const [aiReady, setAiReady] = useState(null); // null = checking, true = ready, false = unavailable
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -23,29 +22,49 @@ export default function ChatBot() {
     }
   }, [isOpen]);
 
+  const checkHealth = useCallback(async () => {
+    setAiReady(null);
+    try {
+      const res = await chat.health();
+      const d = res.data?.data;
+      setAiReady(Boolean(d?.enabled && d?.configured));
+    } catch {
+      setAiReady(false);
+    }
+  }, []);
+
   const handleSend = async (e) => {
     e.preventDefault();
-    if (!input.trim() || loading) return;
+    const text = input.trim();
+    if (!text || loading || aiReady !== true) return;
 
-    const userMessage = { role: 'user', content: input, tempId: Date.now() };
+    const userMessage = { role: 'user', content: text, tempId: Date.now() };
+    // Include the current message in the history sent to the backend (last 40).
+    const history = [
+      ...messages.map((m) => ({ role: m.role, content: m.content })),
+      { role: 'user', content: text },
+    ].slice(-40);
+
     setMessages((prev) => [...prev, userMessage]);
     setLoading(true);
     setError(null);
-    const text = input;
     setInput('');
 
     try {
       const res = await chat.send({
         conversationId,
         message: text,
-        messages: messages.map((m) => ({ role: m.role, content: m.content })),
+        messages: history,
       });
       const { conversationId: newId, reply } = res.data.data;
-      if (newId && !conversationId) setConversationId(newId);
-      setMessages((prev) => [...prev.filter((m) => m.tempId !== userMessage.tempId), { role: 'assistant', content: reply }]);
+      if (newId) setConversationId(newId);
+      setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
     } catch (err) {
+      // Keep the user's message visible even if the reply failed.
+      if (err?.response?.status === 503 || err?.response?.data?.error?.code === 'ai_unavailable') {
+        setAiReady(false);
+      }
       setError(apiErrorMessage(err, 'Failed to get response'));
-      setMessages((prev) => [...prev.filter((m) => m.tempId !== userMessage.tempId)]);
     } finally {
       setLoading(false);
     }
@@ -58,9 +77,17 @@ export default function ChatBot() {
   };
 
   const toggleChat = () => {
-    setIsOpen((v) => !v);
-    if (!isOpen) setError(null);
+    if (isOpen) {
+      setIsOpen(false);
+      return;
+    }
+    setIsOpen(true);
+    setError(null);
+    checkHealth();
   };
+
+  const checking = aiReady === null;
+  const unavailable = aiReady === false;
 
   if (!isOpen) {
     return (
@@ -115,7 +142,17 @@ export default function ChatBot() {
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4" role="log" aria-live="polite">
-        {messages.length === 0 && (
+        {unavailable && (
+          <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm text-muted">
+            The AI assistant is not available right now. Please try again later.
+          </div>
+        )}
+        {checking && (
+          <div className="rounded-xl border border-line bg-cream px-4 py-3 text-sm text-muted">
+            Checking assistant availability…
+          </div>
+        )}
+        {messages.length === 0 && !unavailable && !checking && (
           <div className="text-center text-muted py-8">
             <p className="font-display text-lg text-gd mb-2">Karibu! How can I help you plan your Tanzania trip?</p>
             <p className="text-sm">Ask me about destinations, tours, best times to visit, what to pack, or anything else.</p>
@@ -161,14 +198,18 @@ export default function ChatBot() {
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about Serengeti, Kilimanjaro, Zanzibar..."
+            placeholder={
+              unavailable ? 'AI assistant unavailable'
+                : checking ? 'Checking availability…'
+                  : 'Ask about Serengeti, Kilimanjaro, Zanzibar...'
+            }
             className="flex-1 px-4 py-2.5 bg-white border border-line rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-gll focus:border-transparent"
-            disabled={loading}
+            disabled={loading || checking || unavailable}
             aria-label="Your message"
           />
           <button
             type="submit"
-            disabled={!input.trim() || loading}
+            disabled={!input.trim() || loading || checking || unavailable}
             className="px-5 py-2.5 bg-gp text-white rounded-full text-sm font-medium hover:bg-gm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             aria-label="Send message"
           >

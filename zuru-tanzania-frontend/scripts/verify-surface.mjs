@@ -15,7 +15,7 @@ const BASE = 'http://localhost:4000/api';
 let src = readFileSync(resolve('src/api/client.js'), 'utf8');
 
 // 2. Remove the axios import line (dynamic import is used inside the eval).
-src = src.replace(/^import axios from ['\"]axios['\"];\s*$/m, '');
+src = src.replace(/^import axios from ['"]axios['"];\s*$/m, '');
 
 // 3. Stub the Vite env variable.
 src = src.replace(/import\.meta\.env\.VITE_API_URL/g, `'${BASE}'`);

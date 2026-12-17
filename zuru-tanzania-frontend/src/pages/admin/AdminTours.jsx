@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import api, { apiErrorMessage } from '../../api/client';
 import { tzs } from '../../lib/format';
 import { Button, Input, Select, Alert, PageLoader, Badge } from '../../components/ui.jsx';
+import ImageUploader from '../../components/ImageUploader.jsx';
 
 const CATEGORIES = ['safari', 'beach', 'culture', 'hiking', 'diving', 'wildlife', 'city'];
-const empty = { destinationId: '', title: '', description: '', category: 'safari', difficulty: 'easy', durationDays: 1, priceTzs: 0, maxCapacity: 12 };
+const empty = { destinationId: '', title: '', description: '', category: 'safari', difficulty: 'easy', durationDays: 1, priceTzs: 0, maxCapacity: 12, coverImage: '' };
 
 export default function AdminTours() {
   const [list, setList] = useState(null);
@@ -22,16 +23,33 @@ export default function AdminTours() {
   }, []);
 
   const startEdit = (t) => {
+    setError('');
     setEditingId(t.id);
-    setForm({ title: t.title, description: t.description, category: t.category, difficulty: t.difficulty, durationDays: t.durationDays, priceTzs: t.priceTzs, maxCapacity: t.maxCapacity });
+    setForm({
+      title: t.title,
+      description: t.description || '',
+      category: t.category,
+      difficulty: t.difficulty,
+      durationDays: t.durationDays,
+      priceTzs: t.priceTzs,
+      maxCapacity: t.maxCapacity,
+      coverImage: t.coverImage || '',
+    });
   };
-  const cancelEdit = () => { setEditingId(null); setForm(empty); };
+  const cancelEdit = () => { setEditingId(null); setForm(empty); setError(''); };
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const payload = { ...form, durationDays: Number(form.durationDays), priceTzs: Number(form.priceTzs), maxCapacity: Number(form.maxCapacity) };
+      const payload = {
+        ...form,
+        title: form.title.trim(),
+        durationDays: Number(form.durationDays),
+        priceTzs: Number(form.priceTzs),
+        maxCapacity: Number(form.maxCapacity),
+        coverImage: form.coverImage.trim() || undefined,
+      };
       if (editingId) {
         delete payload.destinationId;
         await api.patch(`/tours/${editingId}`, payload);
@@ -44,6 +62,19 @@ export default function AdminTours() {
       setError(apiErrorMessage(err));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const onCoverUploaded = async (urls) => {
+    const url = urls[0];
+    if (!url || !editingId) return;
+    setError('');
+    try {
+      await api.patch(`/tours/${editingId}`, { coverImage: url });
+      setForm((f) => ({ ...f, coverImage: url }));
+      load();
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not save the uploaded cover image'));
     }
   };
 
@@ -93,6 +124,23 @@ export default function AdminTours() {
           <span className="block text-xs font-semibold text-muted uppercase tracking-wide mb-1.5">Description</span>
           <textarea rows={3} className="w-full border border-line rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-gp" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </label>
+        <Input label="Cover image URL" value={form.coverImage} onChange={(e) => setForm({ ...form, coverImage: e.target.value })} />
+        {form.coverImage.trim() && (
+          <img
+            src={form.coverImage.trim()}
+            alt="Cover preview"
+            className="h-24 w-full rounded-lg border border-line object-cover"
+          />
+        )}
+        {editingId && (
+          <ImageUploader
+            kind="tour"
+            ownerId={editingId}
+            title="Or upload a cover image"
+            buttonLabel={form.coverImage ? 'Replace cover image' : 'Upload cover image'}
+            onUploaded={onCoverUploaded}
+          />
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Select label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
             {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}

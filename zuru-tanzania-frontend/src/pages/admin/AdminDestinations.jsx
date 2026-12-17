@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import api, { apiErrorMessage } from '../../api/client';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { Button, Input, Alert, PageLoader, Badge } from '../../components/ui.jsx';
+import ImageUploader from '../../components/ImageUploader.jsx';
 
 const empty = { name: '', region: '', description: '', coverImage: '' };
 
@@ -16,14 +17,28 @@ export default function AdminDestinations() {
   const load = () => api.get('/destinations', { params: { limit: 100 } }).then((r) => setList(r.data.data)).catch(() => setList([]));
   useEffect(() => { load(); }, []);
 
-  const startEdit = (d) => { setEditingId(d.id); setForm({ name: d.name, region: d.region, description: d.description, coverImage: d.coverImage || '' }); };
-  const cancelEdit = () => { setEditingId(null); setForm(empty); };
+  const startEdit = (d) => {
+    setError('');
+    setEditingId(d.id);
+    setForm({
+      name: d.name,
+      region: d.region,
+      description: d.description || '',
+      coverImage: d.coverImage || '',
+    });
+  };
+  const cancelEdit = () => { setEditingId(null); setForm(empty); setError(''); };
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const payload = { ...form, coverImage: form.coverImage || undefined };
+      const payload = {
+        name: form.name.trim(),
+        region: form.region.trim(),
+        description: form.description || '',
+        coverImage: form.coverImage.trim() || undefined,
+      };
       if (editingId) await api.patch(`/destinations/${editingId}`, payload);
       else await api.post('/destinations', payload);
       cancelEdit();
@@ -32,6 +47,19 @@ export default function AdminDestinations() {
       setError(apiErrorMessage(err));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const onCoverUploaded = async (urls) => {
+    const url = urls[0];
+    if (!url || !editingId) return;
+    setError('');
+    try {
+      await api.patch(`/destinations/${editingId}`, { coverImage: url });
+      setForm((f) => ({ ...f, coverImage: url }));
+      load();
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not save the uploaded cover image'));
     }
   };
 
@@ -84,6 +112,22 @@ export default function AdminDestinations() {
           <textarea rows={3} className="w-full border border-line rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-gp" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </label>
         <Input label="Cover image URL" value={form.coverImage} onChange={(e) => setForm({ ...form, coverImage: e.target.value })} />
+        {form.coverImage.trim() && (
+          <img
+            src={form.coverImage.trim()}
+            alt="Cover preview"
+            className="h-24 w-full rounded-lg border border-line object-cover"
+          />
+        )}
+        {editingId && (
+          <ImageUploader
+            kind="destination"
+            ownerId={editingId}
+            title="Or upload a cover image"
+            buttonLabel={form.coverImage ? 'Replace cover image' : 'Upload cover image'}
+            onUploaded={onCoverUploaded}
+          />
+        )}
         {error && <Alert>{error}</Alert>}
         <div className="flex gap-2">
           <Button type="submit" disabled={busy}>{busy ? 'Saving…' : editingId ? 'Save changes' : 'Create'}</Button>
