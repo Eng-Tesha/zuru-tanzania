@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import { DestCard } from './Home.jsx';
 import api from '../api/client';
 import { PageLoader, EmptyState, Input } from '../components/ui.jsx';
+import { useLanguage } from '../lib/i18n.jsx';
 
 export default function Destinations() {
+  const { t } = useLanguage();
   const [destinations, setDestinations] = useState(null);
   const [regions, setRegions] = useState([]);
   const [region, setRegion] = useState('');
@@ -42,17 +44,17 @@ export default function Destinations() {
     <div className="px-6 md:px-14 py-12 max-w-7xl mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display font-bold text-3xl md:text-4xl">Destinations</h1>
-          <p className="text-sm text-muted mt-1">Parks, beaches, mountains and heritage cities across Tanzania.</p>
+          <h1 className="font-display font-bold text-3xl md:text-4xl">{t('destinations.title')}</h1>
+          <p className="text-sm text-muted mt-1">{t('destinations.subtitle')}</p>
         </div>
-        <Link to="/" className="text-sm font-semibold text-gp hover:underline">← Home</Link>
+        <Link to="/" className="text-sm font-semibold text-gp hover:underline">{t('destinations.home')}</Link>
       </div>
 
       <div className="flex flex-wrap gap-3 mt-6 items-end">
         <div className="w-64">
           <Input
-            label="Search"
-            placeholder="e.g. Serengeti, Zanzibar…"
+            label={t('destinations.search')}
+            placeholder={t('destinations.search_placeholder')}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -63,7 +65,7 @@ export default function Destinations() {
             value={region}
             onChange={(e) => { setRegion(e.target.value); setDestinations(null); }}
           >
-            <option value="">All regions</option>
+            <option value="">{t('destinations.all_regions')}</option>
             {regions.map((r) => (
               <option key={r.region} value={r.region}>{r.region} ({r.count})</option>
             ))}
@@ -74,7 +76,7 @@ export default function Destinations() {
       {destinations === null ? (
         <PageLoader />
       ) : destinations.length === 0 ? (
-        <EmptyState title="No destinations found" hint="Try a different region or search term." />
+        <EmptyState title={t('destinations.empty_title')} hint={t('destinations.empty_hint')} />
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
           {destinations.map((d) => (

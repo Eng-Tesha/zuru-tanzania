@@ -5,11 +5,13 @@ import { useConfig } from '../context/ConfigContext.jsx';
 import { apiErrorMessage } from '../api/client';
 import { Alert } from '../components/ui.jsx';
 import GoogleButton from '../components/GoogleButton.jsx';
+import { useLanguage } from '../lib/i18n.jsx';
 
 const fieldClass =
   'w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-muted/60 focus:border-gp focus:ring-2 focus:ring-gp/15';
 
 export default function Login() {
+  const { t } = useLanguage();
   const { login, loginWithGoogle } = useAuth();
   const { config } = useConfig();
   const navigate = useNavigate();
@@ -53,16 +55,16 @@ export default function Login() {
           {/* Header */}
           <div className="flex items-start justify-between gap-4 px-6 pt-6">
             <div>
-              <h1 className="font-display text-base font-bold">Login to your account</h1>
+              <h1 className="font-display text-base font-bold">{t('auth.login_title')}</h1>
               <p className="mt-1 text-sm text-muted">
-                Enter your email below to login to your account
+                {t('auth.login_subtitle')}
               </p>
             </div>
             <Link
               to="/register"
               className="shrink-0 pt-0.5 text-sm font-semibold text-ink hover:underline"
             >
-              Sign Up
+              {t('auth.sign_up')}
             </Link>
           </div>
 
@@ -71,7 +73,7 @@ export default function Login() {
             {notice && <Alert tone="success">{notice}</Alert>}
             <div>
               <label htmlFor="email" className="mb-1.5 block text-sm font-semibold text-ink">
-                Email
+                {t('auth.email')}
               </label>
               <input
                 id="email"
@@ -88,10 +90,10 @@ export default function Login() {
             <div>
               <div className="mb-1.5 flex items-center justify-between">
                 <label htmlFor="password" className="block text-sm font-semibold text-ink">
-                  Password
+                  {t('auth.password')}
                 </label>
                 <Link to="/forgot-password" className="text-sm text-ink hover:underline">
-                  Forgot your password?
+                  {t('auth.forgot')}
                 </Link>
               </div>
               <input
@@ -115,7 +117,7 @@ export default function Login() {
               disabled={busy}
               className="w-full cursor-pointer rounded-lg bg-gp px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gm disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busy ? 'Signing in…' : 'Login'}
+              {busy ? t('auth.signing_in') : t('auth.login_btn')}
             </button>
             {googleReady && (
               <GoogleButton

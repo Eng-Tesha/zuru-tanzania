@@ -3,17 +3,19 @@ import { useSearchParams } from 'react-router-dom';
 import api from '../api/client';
 import { TourCard } from './Home.jsx';
 import { PageLoader, EmptyState, Select, Input } from '../components/ui.jsx';
+import { useLanguage } from '../lib/i18n.jsx';
 
 const CATEGORIES = ['safari', 'beach', 'culture', 'hiking', 'diving', 'wildlife', 'city'];
 const SORTS = [
-  ['newest', 'Newest'],
-  ['price_asc', 'Price: low to high'],
-  ['price_desc', 'Price: high to low'],
-  ['rating', 'Top rated'],
-  ['duration', 'Shortest first'],
+  ['newest', 'tours.sort_newest'],
+  ['price_asc', 'tours.sort_price_asc'],
+  ['price_desc', 'tours.sort_price_desc'],
+  ['rating', 'tours.sort_rating'],
+  ['duration', 'tours.sort_duration'],
 ];
 
 export default function Tours() {
+  const { t } = useLanguage();
   const [params, setParams] = useSearchParams();
   const [tours, setTours] = useState(null);
   const [meta, setMeta] = useState(null);
@@ -51,28 +53,28 @@ export default function Tours() {
 
   return (
     <div className="px-6 md:px-14 py-12">
-      <h1 className="font-display font-bold text-3xl mb-2">Tours</h1>
-      <p className="text-sm text-muted mb-6">Safaris, treks and cultural experiences across Tanzania.</p>
+      <h1 className="font-display font-bold text-3xl mb-2">{t('tours.title')}</h1>
+      <p className="text-sm text-muted mb-6">{t('tours.subtitle')}</p>
 
       <div className="flex flex-wrap gap-3 mb-8 items-end">
         <div className="w-56">
-          <Input label="Search" placeholder="e.g. Serengeti, trekking…" value={q} onChange={(e) => update('q', e.target.value)} />
+          <Input label={t('tours.search')} placeholder={t('tours.search_placeholder')} value={q} onChange={(e) => update('q', e.target.value)} />
         </div>
         <div className="w-44">
-          <Select label="Category" value={category} onChange={(e) => update('category', e.target.value)}>
-            <option value="">All categories</option>
+          <Select label={t('tours.category')} value={category} onChange={(e) => update('category', e.target.value)}>
+            <option value="">{t('tours.all_categories')}</option>
             {CATEGORIES.map((c) => <option key={c} value={c}>{c[0].toUpperCase() + c.slice(1)}</option>)}
           </Select>
         </div>
         <div className="w-52">
-          <Select label="Sort by" value={sort} onChange={(e) => update('sort', e.target.value)}>
-            {SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          <Select label={t('tours.sort')} value={sort} onChange={(e) => update('sort', e.target.value)}>
+            {SORTS.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}
           </Select>
         </div>
       </div>
 
       {tours === null ? <PageLoader /> : tours.length === 0 ? (
-        <EmptyState title="No tours match your filters" hint="Try a different category or search term." />
+        <EmptyState title={t('tours.empty_title')} hint={t('tours.empty_hint')} />
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -80,9 +82,9 @@ export default function Tours() {
           </div>
           {meta && meta.totalPages > 1 && (
             <div className="flex items-center justify-center gap-3 mt-10">
-              <button disabled={page <= 1} onClick={() => update('page', String(page - 1))} className="text-sm font-semibold text-gp disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed">← Prev</button>
-              <span className="text-sm text-muted">Page {meta.page} of {meta.totalPages}</span>
-              <button disabled={page >= meta.totalPages} onClick={() => update('page', String(page + 1))} className="text-sm font-semibold text-gp disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed">Next →</button>
+              <button disabled={page <= 1} onClick={() => update('page', String(page - 1))} className="text-sm font-semibold text-gp disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed">{t('tours.prev')}</button>
+              <span className="text-sm text-muted">{t('common.page')} {meta.page} {t('common.of')} {meta.totalPages}</span>
+              <button disabled={page >= meta.totalPages} onClick={() => update('page', String(page + 1))} className="text-sm font-semibold text-gp disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed">{t('tours.next')}</button>
             </div>
           )}
         </>

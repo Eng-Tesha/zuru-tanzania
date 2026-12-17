@@ -9,9 +9,9 @@
 // separate process means a mail outage cannot stall the API, and a stuck worker
 // cannot block a booking.
 
-const { pool } = require('../config/db');
-const { drain } = require('../modules/notifications/notifications.service');
-const { transportName } = require('../utils/mailer');
+const { pool } = require('../../config/db');
+const { drain } = require('./notifications.service');
+const { transportName } = require('../../utils/mailer');
 
 const WATCH_INTERVAL_MS = Number(process.env.NOTIFY_INTERVAL_MS || 30000);
 

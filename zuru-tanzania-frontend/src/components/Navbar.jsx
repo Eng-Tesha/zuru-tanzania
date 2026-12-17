@@ -5,10 +5,10 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../lib/i18n.jsx';
 
 const LINKS = [
-  { to: '/places', label: 'Places' },
-  { to: '/tours', label: 'Things to do' },
-  { to: '/stays', label: 'Stays' },
-  { to: '/restaurants', label: 'Restaurants' },
+  { to: '/places', labelKey: 'nav.places' },
+  { to: '/tours', labelKey: 'nav.things_to_do' },
+  { to: '/stays', labelKey: 'nav.stays' },
+  { to: '/restaurants', labelKey: 'nav.restaurants' },
 ];
 
 const Icon = ({ children, size = 18 }) => (
@@ -51,8 +51,7 @@ const WalletIcon = () => (
 export default function Navbar() {
   const { user, logout } = useAuth();
 
-  // i18n.jsx exposes locale and setLocale, not language and setLanguage.
-  const { locale, supported } = useLanguage();
+  const { locale, supported, t } = useLanguage();
 
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -104,7 +103,7 @@ export default function Navbar() {
           <div className="ml-4 hidden items-center gap-1 lg:flex">
             {LINKS.map((link) => (
               <NavLink key={link.to} to={link.to} className={navLinkClass}>
-                {link.label}
+                {t(link.labelKey)}
               </NavLink>
             ))}
           </div>
@@ -114,28 +113,28 @@ export default function Navbar() {
         <div className="hidden items-center gap-2 lg:flex">
           <Link
             to="/plan"
-            aria-label="Plan with AI"
+            aria-label={t('nav.plan')}
             className="flex items-center gap-2 rounded-full px-3 py-2.5 text-sm font-semibold text-ink/75 transition-colors hover:bg-surface hover:text-ink"
           >
             <SparkleIcon />
-            <span className="hidden xl:inline">Plan with AI</span>
+            <span className="hidden xl:inline">{t('nav.plan')}</span>
           </Link>
 
           <Link
             to="/currency"
-            aria-label="Wallet"
+            aria-label={t('nav.wallet')}
             className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-2.5 text-sm font-semibold text-ink/75 transition-colors hover:bg-surface hover:text-ink"
           >
             <WalletIcon />
-            <span className="hidden xl:inline">Wallet</span>
+            <span className="hidden xl:inline">{t('nav.wallet')}</span>
             <span className="inline-flex items-center rounded-full bg-[#008F62] px-2 py-0.5 text-[10px] font-bold text-white">
-              NEW
+              {t('nav.new')}
             </span>
           </Link>
 
           <Link
             to="/language"
-            aria-label="Language and currency"
+            aria-label={t('nav.language')}
             className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-2.5 text-sm font-semibold text-ink/75 transition-colors hover:bg-surface hover:text-ink"
           >
             <GlobeIcon />
@@ -145,13 +144,13 @@ export default function Navbar() {
           {user ? (
             <Link
               to="/profile"
-              aria-label="User profile"
+              aria-label={t('nav.profile')}
               className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-line bg-white text-[#172B25] transition-colors hover:bg-surface"
             >
               {user.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
-                  alt={user.name || 'User profile'}
+                  alt={user.name || t('nav.profile')}
                   className="h-8 w-8 rounded-full object-cover"
                 />
               ) : (
@@ -166,14 +165,14 @@ export default function Navbar() {
                 to="/register"
                 className="rounded-full border border-line px-5 py-2.5 text-sm font-bold text-ink transition-colors hover:bg-surface"
               >
-                Join Zuru
+                {t('nav.join')}
               </Link>
 
               <Link
                 to="/login"
                 className="rounded-full bg-[#172B25] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#008F62]"
               >
-                Sign in
+                {t('nav.signin')}
               </Link>
             </>
           )}
@@ -182,7 +181,7 @@ export default function Navbar() {
         {/* Mobile menu button */}
         <button
           type="button"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-label={menuOpen ? t('nav.menu_close') : t('nav.menu_open')}
           aria-expanded={menuOpen}
           aria-controls="mobile-navigation"
           className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface lg:hidden"
@@ -207,7 +206,7 @@ export default function Navbar() {
           <div className="mx-auto flex max-w-page flex-col gap-1 px-5 py-5">
             {LINKS.map((link) => (
               <NavLink key={link.to} to={link.to} className={mobileLinkClass}>
-                {link.label}
+                {t(link.labelKey)}
               </NavLink>
             ))}
 
@@ -217,7 +216,7 @@ export default function Navbar() {
             >
               <span className="inline-flex items-center gap-2">
                 <SparkleIcon />
-                Plan with AI
+                {t('nav.plan')}
               </span>
             </Link>
 
@@ -227,9 +226,9 @@ export default function Navbar() {
             >
               <span className="inline-flex items-center gap-2">
                 <WalletIcon />
-                Wallet
+                {t('nav.wallet')}
                 <span className="rounded-full bg-[#008F62] px-2 py-0.5 text-[10px] font-bold text-white">
-                  NEW
+                  {t('nav.new')}
                 </span>
               </span>
             </Link>
@@ -250,14 +249,14 @@ export default function Navbar() {
                   to="/bookings"
                   className="rounded-full px-4 py-3 text-sm font-semibold transition-colors hover:bg-surface"
                 >
-                  My bookings
+                  {t('nav.bookings')}
                 </Link>
 
                 <Link
                   to="/profile"
                   className="rounded-full px-4 py-3 text-sm font-semibold transition-colors hover:bg-surface"
                 >
-                  Profile
+                  {t('nav.profile')}
                 </Link>
 
                 {canManage && (
@@ -265,7 +264,7 @@ export default function Navbar() {
                     to="/admin"
                     className="rounded-full px-4 py-3 text-sm font-semibold transition-colors hover:bg-surface"
                   >
-                    Dashboard
+                    {t('nav.dashboard')}
                   </Link>
                 )}
 
@@ -274,7 +273,7 @@ export default function Navbar() {
                   onClick={handleLogout}
                   className="cursor-pointer rounded-full px-4 py-3 text-left text-sm font-semibold transition-colors hover:bg-surface"
                 >
-                  Sign out
+                  {t('nav.signout')}
                 </button>
               </>
             ) : (
@@ -283,14 +282,14 @@ export default function Navbar() {
                   to="/register"
                   className="flex-1 rounded-full border border-line px-4 py-3 text-center text-sm font-bold text-ink"
                 >
-                  Join Zuru
+                  {t('nav.join')}
                 </Link>
 
                 <Link
                   to="/login"
                   className="flex-1 rounded-full bg-[#172B25] px-4 py-3 text-center text-sm font-bold text-white"
                 >
-                  Sign in
+                  {t('nav.signin')}
                 </Link>
               </div>
             )}

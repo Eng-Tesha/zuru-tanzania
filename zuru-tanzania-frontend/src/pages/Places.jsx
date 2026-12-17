@@ -3,14 +3,15 @@ import { Link } from 'react-router-dom';
 import api from '../api/client';
 import { PageLoader, EmptyState, Input, Select, Badge } from '../components/ui.jsx';
 import { placeImage } from '../data/image.js';
+import { useLanguage } from '../lib/i18n.jsx';
 
 const TYPES = [
-  { value: '', label: 'All' },
-  { value: 'national_park', label: 'National parks' },
-  { value: 'historic_site', label: 'Historic sites' },
-  { value: 'beach', label: 'Beaches' },
-  { value: 'attraction', label: 'Tourist attractions' },
-  { value: 'museum', label: 'Museums' },
+  { value: '', labelKey: 'places.all' },
+  { value: 'national_park', labelKey: 'places.type_national_park' },
+  { value: 'historic_site', labelKey: 'places.type_historic_site' },
+  { value: 'beach', labelKey: 'places.type_beach' },
+  { value: 'attraction', labelKey: 'places.type_attraction' },
+  { value: 'museum', labelKey: 'places.type_museum' },
 ];
 
 const PAGE_SIZE = 12;
@@ -24,6 +25,7 @@ const TONE = {
 };
 
 function PlaceCard({ p }) {
+  const { t } = useLanguage();
   const img = placeImage(p, 800);
   return (
     <Link
@@ -40,7 +42,7 @@ function PlaceCard({ p }) {
       <div className="absolute inset-0 flex flex-col justify-end p-4">
         <div className="flex items-center gap-2 mb-1">
           <Badge tone={TONE[p.placeType] || 'neutral'}>
-            {p.placeType.replace(/_/g, ' ')}
+            {t(`places.type_${p.placeType}`, p.placeType.replace(/_/g, ' '))}
           </Badge>
           <span className="text-gll text-[0.55rem] font-bold uppercase tracking-wider">{p.region}</span>
         </div>
@@ -52,6 +54,7 @@ function PlaceCard({ p }) {
 }
 
 export default function Places() {
+  const { t } = useLanguage();
   const [result, setResult] = useState({ key: null, places: [], meta: null });
   const [regions, setRegions] = useState([]);
   const [type, setType] = useState('');
@@ -126,31 +129,31 @@ export default function Places() {
       <div className="px-6 md:px-14 py-12 max-w-7xl mx-auto">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display font-bold text-3xl md:text-4xl">Places</h1>
+            <h1 className="font-display font-bold text-3xl md:text-4xl">{t('places.title')}</h1>
             <p className="text-sm text-muted mt-1">
-              National parks, historic sites, beaches, museums and tourist attractions across Tanzania.
+              {t('places.subtitle')}
             </p>
           </div>
-          <Link to="/" className="text-sm font-semibold text-gp hover:underline">← Home</Link>
+          <Link to="/" className="text-sm font-semibold text-gp hover:underline">{t('places.home')}</Link>
         </div>
 
         <div className="flex flex-wrap gap-3 mt-6 items-end">
           <div className="w-56">
             <Input
-              label="Search places"
-              placeholder="e.g. Serengeti, Zanzibar, Kilwa…"
+              label={t('places.search')}
+              placeholder={t('places.search_placeholder')}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
           </div>
           <div className="w-64">
-            <Select label="Type" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
-              {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            <Select label={t('places.type')} value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
+              {TYPES.map((opt) => <option key={opt.value} value={opt.value}>{t(opt.labelKey)}</option>)}
             </Select>
           </div>
           <div className="w-48">
-            <Select label="Region" value={region} onChange={(e) => { setRegion(e.target.value); setPage(1); }}>
-              <option value="">All regions</option>
+            <Select label={t('places.region')} value={region} onChange={(e) => { setRegion(e.target.value); setPage(1); }}>
+              <option value="">{t('places.all_regions')}</option>
               {regions.map((r) => (
                 <option key={r.region} value={r.region}>{r.region} ({r.count})</option>
               ))}
@@ -161,7 +164,7 @@ export default function Places() {
         {loading ? (
           <PageLoader />
         ) : places.length === 0 ? (
-          <EmptyState title="No places found" hint="Try a different search or filter." />
+          <EmptyState title={t('places.empty_title')} hint={t('places.empty_hint')} />
         ) : (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mt-8">
@@ -176,15 +179,15 @@ export default function Places() {
                   onClick={() => goToPage(meta.page - 1)}
                   className="text-sm font-semibold text-gp disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  ← Prev
+                  {t('tours.prev')}
                 </button>
-                <span className="text-sm text-muted">Page {meta.page} of {meta.totalPages}</span>
+                <span className="text-sm text-muted">{t('common.page')} {meta.page} {t('common.of')} {meta.totalPages}</span>
                 <button
                   disabled={meta.page >= meta.totalPages}
                   onClick={() => goToPage(meta.page + 1)}
                   className="text-sm font-semibold text-gp disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  Next →
+                  {t('tours.next')}
                 </button>
               </div>
             )}

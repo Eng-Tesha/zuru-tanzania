@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Button, Card } from '../components/ui.jsx';
 import safetyImg from '../assets/safety.svg?url';
+import { useLanguage } from '../lib/i18n.jsx';
 
 const safetyBanner = {
   src: safetyImg,
@@ -37,6 +38,7 @@ const LAWS = [
 ];
 
 export default function SafetyHub() {
+  const { t } = useLanguage();
   return (
     <div>
       <section className="px-6 md:px-14 pt-14 pb-10">
@@ -45,14 +47,14 @@ export default function SafetyHub() {
             <img src={safetyBanner.src} alt={safetyBanner.alt} className="w-full h-[280px] object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/70 to-transparent" />
             <div className="absolute inset-0 px-6 md:px-14 pt-16 pb-8 text-white">
-              <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-3">Safety first</h1>
-              <p className="text-sm text-muted mb-8 max-w-2xl">Emergency contacts, scam alerts, health advice and local laws so you can travel with confidence in Tanzania and Zanzibar.</p>
+              <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-3">{t('safety.title')}</h1>
+              <p className="text-sm text-muted mb-8 max-w-2xl">{t('safety.subtitle')}</p>
             </div>
           </div>
 
           <div className="grid gap-6 md:grid-cols-2">
             <Card>
-              <h2 className="font-display font-semibold text-xl mb-4">Emergency contacts</h2>
+              <h2 className="font-display font-semibold text-xl mb-4">{t('safety.emergency_title')}</h2>
               <div className="space-y-3 text-sm">
                 {EMERGENCY.map((c) => (
                   <div key={c.label} className="flex items-center justify-between border border-line rounded-xl px-4 py-3">
@@ -67,7 +69,7 @@ export default function SafetyHub() {
             </Card>
 
             <Card>
-              <h2 className="font-display font-semibold text-xl mb-4">Scam alert</h2>
+              <h2 className="font-display font-semibold text-xl mb-4">{t('safety.scam_title')}</h2>
               <div className="space-y-4">
                 {SCAMS.map((s) => (
                   <div key={s.title} className="border border-line rounded-xl p-4">
@@ -81,7 +83,7 @@ export default function SafetyHub() {
 
           <div className="grid gap-6 md:grid-cols-2 mt-6">
             <Card>
-              <h2 className="font-display font-semibold text-xl mb-4">Health info</h2>
+              <h2 className="font-display font-semibold text-xl mb-4">{t('safety.health_title')}</h2>
               <div className="space-y-4">
                 {HEALTH.map((h) => (
                   <div key={h.title} className="border border-line rounded-xl p-4">
@@ -93,7 +95,7 @@ export default function SafetyHub() {
             </Card>
 
             <Card>
-              <h2 className="font-display font-semibold text-xl mb-4">Local laws</h2>
+              <h2 className="font-display font-semibold text-xl mb-4">{t('safety.laws_title')}</h2>
               <div className="space-y-4">
                 {LAWS.map((l) => (
                   <div key={l.title} className="border border-line rounded-xl p-4">
@@ -107,16 +109,16 @@ export default function SafetyHub() {
 
           <div className="mt-8 flex flex-wrap gap-3 justify-center">
             <Button as={Link} to="/plan">
-              🗺️ Plan your trip
+              {t('safety.plan_btn')}
             </Button>
             <Button as={Link} to="/offline" variant="outline">
-              📴 Offline access
+              {t('safety.offline_btn')}
             </Button>
             <Button as={Link} to="/language" variant="outline">
-              🌍 Language
+              {t('safety.language_btn')}
             </Button>
             <Button as={Link} to="/translations" variant="outline">
-              🗒️ Translations
+              {t('safety.translations_btn')}
             </Button>
           </div>
         </div>

@@ -5,6 +5,7 @@ import { useConfig } from '../context/ConfigContext.jsx';
 import { apiErrorMessage } from '../api/client';
 import { Alert } from '../components/ui.jsx';
 import GoogleButton from '../components/GoogleButton.jsx';
+import { useLanguage } from '../lib/i18n.jsx';
 
 const fieldClass =
   'w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink outline-none transition-colors placeholder:text-muted/60 focus:border-gp focus:ring-2 focus:ring-gp/15';
@@ -12,6 +13,7 @@ const fieldClass =
 const labelClass = 'mb-1.5 block text-sm font-semibold text-ink';
 
 export default function Register() {
+  const { t } = useLanguage();
   const { register, loginWithGoogle } = useAuth();
   const { config } = useConfig();
   const navigate = useNavigate();
@@ -54,16 +56,16 @@ export default function Register() {
           {/* Header */}
           <div className="flex items-start justify-between gap-4 px-6 pt-6">
             <div>
-              <h1 className="font-display text-base font-bold">Create your account</h1>
+              <h1 className="font-display text-base font-bold">{t('auth.register_title')}</h1>
               <p className="mt-1 text-sm text-muted">
-                Enter your details below to start planning your Tanzania trip
+                {t('auth.register_subtitle')}
               </p>
             </div>
             <Link
               to="/login"
               className="shrink-0 pt-0.5 text-sm font-semibold text-ink hover:underline"
             >
-              Login
+              {t('auth.login_link')}
             </Link>
           </div>
 
@@ -71,7 +73,7 @@ export default function Register() {
           <div className="space-y-5 px-6 py-6">
             <div>
               <label htmlFor="name" className={labelClass}>
-                Full name
+                {t('auth.full_name')}
               </label>
               <input
                 id="name"
@@ -87,7 +89,7 @@ export default function Register() {
 
             <div>
               <label htmlFor="email" className={labelClass}>
-                Email
+                {t('auth.email')}
               </label>
               <input
                 id="email"
@@ -103,7 +105,7 @@ export default function Register() {
 
             <div>
               <label htmlFor="phone" className={labelClass}>
-                Phone (Tanzanian)
+                {t('auth.phone')}
               </label>
               <input
                 id="phone"
@@ -118,7 +120,7 @@ export default function Register() {
 
             <div>
               <label htmlFor="password" className={labelClass}>
-                Password
+                {t('auth.password')}
               </label>
               <input
                 id="password"
@@ -130,7 +132,7 @@ export default function Register() {
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
                 className={fieldClass}
               />
-              <p className="mt-1.5 text-xs text-muted">At least 8 characters.</p>
+              <p className="mt-1.5 text-xs text-muted">{t('auth.password_hint')}</p>
             </div>
 
             {error && <Alert>{error}</Alert>}
@@ -143,7 +145,7 @@ export default function Register() {
               disabled={busy}
               className="w-full cursor-pointer rounded-lg bg-gp px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-gm disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {busy ? 'Creating…' : 'Create account'}
+              {busy ? t('auth.creating') : t('auth.create_btn')}
             </button>
             {googleReady && (
               <GoogleButton
