@@ -13,261 +13,179 @@ const USERS = [
 
 const DESTINATIONS = [
   { name: 'Serengeti National Park', slug: 'serengeti-national-park', region: 'Mara',
-    description: 'Endless plains famous for the Great Migration of wildebeest and zebra, with large lion and cheetah populations.', lat: -2.3333, lng: 34.8333 },
+    description: 'Endless plains famous for the Great Migration of wildebeest and zebra, with large lion and cheetah populations.',
+    lat: -2.3333, lng: 34.8333, cover: '/photos/serengeti-national-park.jpg' },
   { name: 'Ngorongoro Crater', slug: 'ngorongoro-crater', region: 'Arusha',
-    description: 'The worlds largest intact volcanic caldera, a natural amphitheatre of wildlife, flamingos and Maasai culture.', lat: -3.1617, lng: 35.5876 },
+    description: 'The world’s largest intact volcanic caldera, a natural amphitheatre of wildlife, flamingos and Maasai culture.',
+    lat: -3.1617, lng: 35.5876, cover: '/photos/ngorongoro-crater.jpg' },
   { name: 'Mount Kilimanjaro', slug: 'mount-kilimanjaro', region: 'Kilimanjaro',
-    description: 'Africa\u2019s highest peak at 5,895 m. A seven-day climb through five climate zones to the Uhuru summit.', lat: -3.0674, lng: 37.3556 },
+    description: 'Africa’s highest peak at 5,895 m. A seven-day climb through five climate zones to the Uhuru summit.',
+    lat: -3.0674, lng: 37.3556, cover: '/photos/mount-kilimanjaro.jpg' },
   { name: 'Zanzibar (Stone Town)', slug: 'stone-town-old-town', region: 'Zanzibar',
-    description: 'UNESCO-listed old quarter of Zanzibar City: carved doors, spice markets and Swahili, Arab, Indian and European architecture.', lat: -6.1622, lng: 39.1888 },
+    description: 'UNESCO-listed old quarter of Zanzibar City: carved doors, spice markets and Swahili, Arab, Indian and European architecture.',
+    lat: -6.1622, lng: 39.1888, cover: '/photos/stone-town-old-town.jpg' },
   { name: 'Tarangire National Park', slug: 'tarangire-national-park', region: 'Manyara',
-    description: 'Known for huge elephant herds and ancient baobab trees resting along the Tarangire River in the dry season.', lat: -3.8333, lng: 36.0 },
+    description: 'Known for huge elephant herds and ancient baobab trees resting along the Tarangire River in the dry season.',
+    lat: -3.8333, lng: 36.0, cover: '/photos/tarangire-national-park.jpg' },
   { name: 'Selous / Nyerere National Park', slug: 'selous-nyerere-national-park', region: 'Morogoro',
-    description: 'One of Africa\u2019s largest wilderness areas, explored by boat and on foot along the Rufiji River.', lat: -7.9, lng: 37.9 },
-  { name: 'Stone Town', slug: 'stone-town-old-town', region: 'Zanzibar',
-    description: 'The UNESCO-listed old quarter of Zanzibar City, with carved doors, spice markets and Swahili heritage.', lat: -6.1622, lng: 39.1888 },
+    description: 'One of Africa’s largest wilderness areas, explored by boat and on foot along the Rufiji River.',
+    lat: -7.9, lng: 37.9, cover: '/photos/selous-nyerere-national-park.jpg' },
   { name: 'Bagamoyo', slug: 'bagamoyo', region: 'Coast',
-    description: 'Historic Swahili port and the first capital of German East Africa, with the Caravanserai and Kaole ruins.', lat: -6.4422, lng: 38.9072 },
+    description: 'Historic Swahili port and the first capital of German East Africa, with the Caravanserai and Kaole ruins.',
+    lat: -6.4422, lng: 38.9072, cover: '/photos/bagamoyo.jpg' },
   { name: 'Kilwa Kisiwani', slug: 'kilwa-kisiwani', region: 'Lindi',
-    description: 'UNESCO-listed ruins of a medieval Swahili trading city on the southern coast.', lat: -8.9622, lng: 39.5186 },
+    description: 'UNESCO-listed ruins of a medieval Swahili trading city on the southern coast.',
+    lat: -8.9622, lng: 39.5186, cover: '/photos/kilwa-kisiwani.jpg' },
   { name: 'Olduvai Gorge', slug: 'olduvai-gorge', region: 'Arusha',
-    description: 'The ravine where Leakey found ancient hominin footprints and stone tools, cradle of early human history.', lat: -2.9833, lng: 35.35 },
+    description: 'The ravine where Leakey found ancient hominin footprints and stone tools, cradle of early human history.',
+    lat: -2.9833, lng: 35.35, cover: '/photos/olduvai-gorge.jpg' },
   { name: 'Village Museum', slug: 'village-museum', region: 'Dar es Salaam',
-    description: 'An open-air museum in Mikocheni showing traditional houses from across Tanzania, with dance and craft demonstrations.', lat: -6.775, lng: 39.2333 },
+    description: 'An open-air museum in Mikocheni showing traditional houses from across Tanzania, with dance and craft demonstrations.',
+    lat: -6.775, lng: 39.2333, cover: '/photos/village-museum.jpg' },
   { name: 'Coco Beach', slug: 'coco-beach', region: 'Dar es Salaam',
-    description: 'Dar es Salaam\u2019s favourite public beach on the Msasani peninsula, busy with swimmers and weekend families.', lat: -6.775, lng: 39.2833 },
+    description: 'Dar es Salaam’s favourite public beach on the Msasani peninsula, busy with swimmers and weekend families.',
+    lat: -6.775, lng: 39.2833, cover: '/photos/coco-beach.jpg' },
   { name: 'Nungwi Beach', slug: 'nungwi-beach', region: 'Zanzibar',
-    description: 'A fishing village on Zanzibar\u2019s northern tip with white sand, calm clear water and traditional dhow building.', lat: -5.7267, lng: 39.2967 },
+    description: 'A fishing village on Zanzibar’s northern tip with white sand, calm clear water and traditional dhow building.',
+    lat: -5.7267, lng: 39.2967, cover: '/photos/nungwi-beach.jpg' },
   { name: 'Kendwa Rocks', slug: 'kendwa-beach', region: 'Zanzibar',
-    description: 'One of Zanzibar\u2019s finest beaches with wide white sand and turquoise water.', lat: -5.745, lng: 39.2867 },
+    description: 'One of Zanzibar’s finest beaches with wide white sand and turquoise water.',
+    lat: -5.745, lng: 39.2867, cover: '/photos/kendwa-beach.jpg' },
   { name: 'Paje Beach', slug: 'paje-beach', region: 'Zanzibar',
-    description: 'A long stretch of powder sand on the east coast, popular for kitesurfing at low tide.', lat: -6.25, lng: 39.5333 },
+    description: 'A long stretch of powder sand on the east coast, popular for kitesurfing at low tide.',
+    lat: -6.25, lng: 39.5333, cover: '/photos/paje-beach.jpg' },
 ];
 
 const TOURS = [
   { dest: 'Serengeti National Park', title: '4-Day Serengeti Migration Safari', category: 'safari', difficulty: 'easy',
-    days: 4, price: 2400000, cap: 8, inclusions: ['Park fees', 'Game drives', 'Full board', '4x4 safari vehicle'] },
+    days: 4, price: 2400000, cap: 8, cover: '/photos/serengeti-national-park.jpg',
+    description: 'Track the Great Migration across the Serengeti plains with game drives, full-board meals and a 4x4 safari vehicle.',
+    inclusions: ['Park fees', 'Game drives', 'Full board', '4x4 safari vehicle'] },
   { dest: 'Ngorongoro Crater', title: 'Ngorongoro Crater Day Trip', category: 'wildlife', difficulty: 'easy',
-    days: 1, price: 450000, cap: 12, inclusions: ['Crater fees', 'Lunch box', 'Guide'] },
+    days: 1, price: 450000, cap: 12, cover: '/photos/ngorongoro-crater.jpg',
+    description: 'Descend into the Ngorongoro Crater for a full day of wildlife viewing, including black rhino, lion and flamingos.',
+    inclusions: ['Crater fees', 'Lunch box', 'Guide'] },
   { dest: 'Mount Kilimanjaro', title: '7-Day Machame Route Climb', category: 'hiking', difficulty: 'challenging',
-    days: 7, price: 3800000, cap: 10, inclusions: ['Park fees', 'Porters & guides', 'Camping gear', 'Meals'] },
+    days: 7, price: 3800000, cap: 10, cover: '/photos/mount-kilimanjaro.jpg',
+    description: 'Climb Africa’s highest peak via the scenic Machame Route with certified guides, porters and mountain camps.',
+    inclusions: ['Park fees', 'Porters & guides', 'Camping gear', 'Meals'] },
   { dest: 'Zanzibar (Stone Town)', title: 'Stone Town & Spice Farm Tour', category: 'culture', difficulty: 'easy',
-    days: 1, price: 150000, cap: 15, inclusions: ['Guide', 'Spice farm entry', 'Swahili lunch'] },
+    days: 1, price: 150000, cap: 15, cover: '/photos/stone-town-old-town.jpg',
+    description: 'Explore Stone Town’s historic alleys and markets, then visit a spice farm for a Swahili lunch.',
+    inclusions: ['Guide', 'Spice farm entry', 'Swahili lunch'] },
   { dest: 'Tarangire National Park', title: '2-Day Tarangire Elephant Safari', category: 'safari', difficulty: 'easy',
-    days: 2, price: 980000, cap: 8, inclusions: ['Park fees', 'Game drives', 'Lodge stay'] },
+    days: 2, price: 980000, cap: 8, cover: '/photos/tarangire-national-park.jpg',
+    description: 'Two days of game drives among Tarangire’s giant baobabs and large elephant herds, with an overnight lodge stay.',
+    inclusions: ['Park fees', 'Game drives', 'Lodge stay'] },
   { dest: 'Selous / Nyerere National Park', title: '3-Day Nyerere Boat & Walking Safari', category: 'wildlife', difficulty: 'moderate',
-    days: 3, price: 1650000, cap: 8, inclusions: ['Park fees', 'Boat safari', 'Armed ranger', 'Full board'] },
+    days: 3, price: 1650000, cap: 8, cover: '/photos/selous-nyerere-national-park.jpg',
+    description: 'Discover Nyerere National Park by boat on the Rufiji River and on foot with an armed ranger.',
+    inclusions: ['Park fees', 'Boat safari', 'Armed ranger', 'Full board'] },
 ];
 
-// Cover images are local copies of real photographs of each place.
-const IMAGES = {
-  serengeti: '/photos/serengeti-national-park.jpg',
-  ngoro: '/photos/ngorongoro-crater.jpg',
-  kilim: '/photos/mount-kilimanjaro.jpg',
-  zanz: '/photos/stone-town-old-town.jpg',
-  tarang: '/photos/tarangire-national-park.jpg',
-  selous: '/photos/selous-nyerere-national-park.jpg',
-  stone: '/photos/stone-town-old-town.jpg',
-  tanga: '/photos/tanga.jpg',
-  kong: '/photos/zanzibar-city-centre.jpg',
-  kilwa: '/photos/kilwa-kisiwani.jpg',
-  baga: '/photos/bagamoyo.jpg',
-  ujiji: '/photos/ujiji.jpg',
-  olduvai: '/photos/olduvai-gorge.jpg',
-  laetoli: '/photos/laetoli.jpg',
-  isimila: '/photos/isimila.jpg',
-  kondoa: '/photos/kondoa-rock-art.jpg',
-  kaole: '/photos/kaole-ruins.jpg',
-  pangani: '/photos/pangani.jpg',
-  museum: '/photos/national-museum-of-tanzania.jpg',
-  village: '/photos/village-museum.jpg',
-  arusha: '/photos/arusha-declaration-museum.jpg',
-  kalenga: '/photos/kalenga-museum.jpg',
-  hiz: '/photos/history-of-zanzibar-museum.jpg',
-  fort: '/photos/old-fort-zanzibar.jpg',
-  house: '/photos/house-of-wonders.jpg',
-  nungwi: '/photos/nungwi-beach.jpg',
-  kendwa: '/photos/kendwa-beach.jpg',
-  paje: '/photos/paje-beach.jpg',
-  jambiani: '/photos/jambiani-beach.jpg',
-  kizimkazi: '/photos/kizimkazi-beach.jpg',
-  matemwe: '/photos/matemwe-beach.jpg',
-  bwejuu: '/photos/bwejuu-beach.jpg',
-  coco: '/photos/coco-beach.jpg',
-  kunduchi: '/photos/kunduchi-beach.jpg',
-  bongoyo: '/photos/bongoyo-island.jpg',
-  mbudya: '/photos/mbudya-island.jpg',
-  zanzis: '/photos/zanzibar-beaches.jpg',
-  dag: '/photos/dar-es-salaam-beaches.jpg',
-  mafia: '/photos/mafia-island.jpg',
-};
+// Future departure dates so the seeded catalogue is bookable. Dates are stored
+// as DATE strings (UTC) and are unique per tour, so re-runs stay idempotent.
+const DEPARTURE_OFFSETS = [14, 30, 45];
 
-// Real national parks, museums, historic sites, beaches and attractions of
-// Tanzania. Desks describe what a visitor can see/do in each place.
-const PLACES = [
-  // ---- National parks ----
-  { name: 'Serengeti National Park', slug: 'serengeti-national-park', type: 'national_park', region: 'Mara',
-    description: 'Endless plains famous for the Great Migration of wildebeest and zebra with lion, cheetah, elephant and giraffe.',
-    lat: -2.3333, lng: 34.8333, image: IMAGES.sereng,
-    offerings: ['Game drives', 'Great Migration river crossings', 'Hot-air balloon safari', 'Walking safari', 'Birdwatching', 'Bush camping'] },
-  { name: 'Ngorongoro Crater', slug: 'ngorongoro-crater', type: 'national_park', region: 'Arusha',
-    description: 'The worlds largest intact volcanic caldera holding black rhino, lion, flamingo and thousands of other animals.',
-    lat: -3.1617, lng: 35.5876, image: IMAGES.ngoro,
-    offerings: ['Crater floor game drive', 'Lake Magadi flamingos', 'Olduvai Gorge visit', 'Maasai cultural visit', 'Walking safari', 'Birdwatching'] },
-  { name: 'Mount Kilimanjaro', slug: 'mount-kilimanjaro', type: 'national_park', region: 'Kilimanjaro',
-    description: 'Africa\u2019s highest peak at 5,895 m. A seven-day trek through rainforest, moorland, alpine desert and ice to the Uhuru summit.',
-    lat: -3.0674, lng: 37.3556, image: IMAGES.kilim,
-    offerings: ['Machame, Marangu, Lemosho, Rongai and Umbwe routes', 'Summit sunrise at Uhuru Peak', 'Mountain huts and camps', 'Porters and certified guides', 'Wildlife and plant zones', 'Acclimatisation days'] },
-  { name: 'Tarangire National Park', slug: 'tarangire-national-park', type: 'national_park', region: 'Manyara',
-    description: 'Known for huge elephant herds and ancient baobab trees gathered along the Tarangire River in the dry season.',
-    lat: -3.8333, lng: 36.0, image: IMAGES.tarang,
-    offerings: ['Elephant herd viewing', 'Baobab tree walks', 'River game drives', 'Birdwatching', 'Night drives', 'Camping and lodges'] },
-  { name: 'Nyerere National Park (Selous)', slug: 'selous-nyerere-national-park', type: 'national_park', region: 'Morogoro',
-    description: 'One of Africa\u2019s largest wilderness areas, explored by boat and on foot along the Rufiji River.',
-    lat: -7.9, lng: 37.9, image: IMAGES.selous,
-    offerings: ['Boat safari on the Rufiji', 'Walking safari with armed ranger', 'Fishing', 'Hippos and crocodiles', 'Fly camping', 'Scenic flights'] },
+function addDays(days) {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
-  // ---- Museums ----
-  { name: 'National Museum of Tanzania', slug: 'national-museum-of-tanzania', type: 'museum', region: 'Dar es Salaam',
-    description: 'The country\u2019s flagship museum on Shaaban Robert Street, home to early human fossils, Kiswahili and coastal heritage, and royal ceremonial boats.',
-    lat: -6.8167, lng: 39.2917, image: IMAGES.museum,
-    offerings: ['Early human fossil exhibits', 'Kiswahili and coastal heritage', 'Royal ceremonial boats', 'Ethnography galleries', 'Mikumi wildlife hall', 'Guided tours'] },
-  { name: 'Village Museum (Makumbusho)', slug: 'village-museum', type: 'museum', region: 'Dar es Salaam',
-    description: 'An open-air museum in Mikocheni showing traditional houses from across Tanzania with live dance and craft demonstrations.',
-    lat: -6.775, lng: 39.2333, image: IMAGES.village,
-    offerings: ['Traditional houses from 16 ethnic groups', 'Live dance performances', 'Craft and basketry demos', 'Guided cultural tours', 'Souvenir shop'] },
-  { name: 'Arusha Declaration Museum', slug: 'arusha-declaration-museum', type: 'museum', region: 'Arusha',
-    description: 'Housed in the old German boma, it tells the story of Tanzanias independence, the Arusha Declaration and the life of Julius Nyerere.',
-    lat: -3.3667, lng: 36.6833, image: IMAGES.arusha,
-    offerings: ['Independence and union history', 'Arusha Declaration exhibits', 'Julius Nyerere life', 'Old German boma building', 'Political heritage'] },
-  { name: 'Kalenga Museum', slug: 'kalenga-museum', type: 'museum', region: 'Iringa',
-    description: 'A regional history museum in Kalenga holding the skull of Chief Mkwawa, resistance leader against German colonial rule.',
-    lat: -8.5667, lng: 35.5, image: IMAGES.kalenga,
-    offerings: ['Skull of Chief Mkwawa', 'Hehe resistance history', 'Colonial-era artefacts', 'Regional heritage', 'Guided visits'] },
-  { name: 'History of Zanzibar Museum', slug: 'history-of-zanzibar-museum', type: 'museum', region: 'Zanzibar',
-    description: 'The Peace Memorial Museum in Stone Town covering the sultanate, the spice trade, slavery, the revolution and independence.',
-    lat: -6.1622, lng: 39.1888, image: IMAGES.hiz,
-    offerings: ['Sultanate and spice trade', 'Slavery and the revolution', 'Independence exhibits', 'Photography and documents', 'Stone Town walking tours'] },
-  { name: 'Old Fort Cultural Centre', slug: 'old-fort-zanzibar', type: 'museum', region: 'Zanzibar',
-    description: 'Ngome Kongwe, the oldest building in Stone Town built by Omani Arabs in the 1690s, now a cultural centre with museum and crafts market.',
-    lat: -6.1622, lng: 39.1872, image: IMAGES.fort,
-    offerings: ['17th century Omani fort', 'History and culture museum', 'Crafts and curio market', 'Open-air arena', 'Evening shows'] },
-  { name: 'House of Wonders', slug: 'house-of-wonders', type: 'museum', region: 'Zanzibar',
-    description: 'Beit al-Ajaib, the ceremonial palace of the Sultan of Zanzibar and a landmark of the Stone Town seafront.',
-    lat: -6.1628, lng: 39.1889, image: IMAGES.house,
-    offerings: ['Historic seafront palace', 'Sultan era exhibits', 'Clock tower landmark', 'Seafront views', 'Guided history tours'] },
+async function seed() {
+  await migrate();
 
-  // ---- Historic & archaeological sites ----
-  { name: 'Stone Town', slug: 'stone-town-old-town', type: 'historic_site', region: 'Zanzibar',
-    description: 'The UNESCO-listed old quarter of Zanzibar City: carved doors, spice markets, the old slave market site and layered Swahili, Arab, Indian and European architecture.',
-    lat: -6.1622, lng: 39.1888, image: IMAGES.stone,
-    offerings: ['Guided walking tour', 'House of Wonders', 'Old slave market site', 'Forodhani night market', 'Spice and craft shops', 'Dhow sunset cruise'] },
-  { name: 'Kilwa Kisiwani', slug: 'kilwa-kisiwani', type: 'historic_site', region: 'Lindi',
-    description: 'UNESCO-listed ruins of a medieval Swahili trading city, Great Mosque of Kilwa and Husuni Kubba palace.',
-    lat: -8.9622, lng: 39.5186, image: IMAGES.kilwa,
-    offerings: ['Great Mosque of Kilwa', 'Husuni Kubba palace ruins', 'Gereji ruins', 'Island walking tour', 'Coastal boat trip', 'Snorkelling'] },
-  { name: 'Bagamoyo', slug: 'bagamoyo', type: 'historic_site', region: 'Coast',
-    description: 'A historic Swahili port and the first capital of German East Africa, with the Caravanserai, mission churches and a Kaole mosque nearby.',
-    lat: -6.4422, lng: 38.9072, image: IMAGES.baga,
-    offerings: ['Caravanserai ruins', 'Old German boma', 'St Thomas church', 'Kaole mosque and ruins', 'Dhow and fishing trips', 'Swahili heritage walk'] },
-  { name: 'Olduvai Gorge', slug: 'olduvai-gorge', type: 'historic_site', region: 'Arusha',
-    description: 'The ravine where Louis and Mary Leakey found ancient hominin footprints and tools, cradle of early human history.',
-    lat: -2.9833, lng: 35.35, image: IMAGES.olduvai,
-    offerings: ['Leakey excavation sites', 'Small museum and viewpoint', 'Guided geological walk', 'Ngorongoro day trip', 'Fossil heritage tour'] },
-  { name: 'Laetoli', slug: 'laetoli', type: 'historic_site', region: 'Arusha',
-    description: 'Site of 3.6-million-year-old hominin footprints preserved in volcanic ash, among the oldest evidence of upright walking.',
-    lat: -3.0333, lng: 35.3833, image: IMAGES.laetoli,
-    offerings: ['Ancient footprints site', 'Guided heritage walk', 'Archaeological context tour', 'Ngorongoro highlands visit'] },
-  { name: 'Isimila Stone Age Site', slug: 'isimila', type: 'historic_site', region: 'Iringa',
-    description: 'One of the richest Stone Age sites in Africa, with thousands of hand axes and tools beside a sandstone pillar landscape.',
-    lat: -7.9833, lng: 35.8333, image: IMAGES.isimila,
-    offerings: ['Stone tool collections', 'Sandstone pillars', 'Site museum', 'Guided archaeological tour', 'Picnic area'] },
-  { name: 'Kondoa Rock Art Sites', slug: 'kondoa-rock-art', type: 'historic_site', region: 'Dodoma',
-    description: 'UNESCO-listed caves and rock shelters with thousands of paintings made over millennia by hunter-gatherer and pastoral communities.',
-    lat: -4.9, lng: 35.7833, image: IMAGES.kondoa,
-    offerings: ['Rock art shelters', 'Guided cave walk', 'Local community tour', 'Photography', 'Cultural heritage'] },
-  { name: 'Kaole Ruins', slug: 'kaole-ruins', type: 'historic_site', region: 'Pwani',
-    description: 'Thirteenth-century mosque ruins and a Shirazi settlement near Mafia Island, overlooking the channel.',
-    lat: -6.75, lng: 39.3, image: IMAGES.kaole,
-    offerings: ['13th century mosque ruins', 'Shirazi tombs', 'Coastal heritage walk', 'Boat trip to Mafia Island', 'Snorkelling'] },
-  { name: 'Pangani', slug: 'pangani', type: 'historic_site', region: 'Tanga',
-    description: 'A quiet coastal town at the mouth of the Pangani River with old German colonial buildings, a former slave route and coral beaches.',
-    lat: -5.3, lng: 39.1, image: IMAGES.pangani,
-    offerings: ['Colonial-era buildings', 'River and estuary boat trip', 'Old slave route walk', 'Beach and snorkelling', 'Tanga day trips'] },
-  { name: 'Ujiji', slug: 'ujiji', type: 'historic_site', region: 'Kigoma',
-    description: 'The historic lakeside town on Lake Tanganyika where Stanley met Livingstone in 1871.',
-    lat: -4.925, lng: 32.945, image: IMAGES.ujiji,
-    offerings: ['Stanley Livingstone monument', 'Lake Tanganyika shore', 'Old market and mosque', 'Cultural walk', 'Fishing village visit'] },
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
 
-  // ---- Beaches ----
-  { name: 'Nungwi Beach', slug: 'nungwi-beach', type: 'beach', region: 'Zanzibar',
-    description: 'A fishing village on Zanzibar\u2019s northern tip with white sand, calm clear water and traditional dhow building.',
-    lat: -5.7267, lng: 39.2967, image: IMAGES.nungwi,
-    offerings: ['Swimming at any tide', 'Dhow building', 'Snorkelling', 'Sunset sail', 'Sea turtle centre', 'Beach restaurants'] },
-  { name: 'Kendwa Rocks', slug: 'kendwa-beach', type: 'beach', region: 'Zanzibar',
-    description: 'One of Zanzibar\u2019s finest beaches with wide white sand, turquoise water and full-moon beach parties.',
-    lat: -5.745, lng: 39.2867, image: IMAGES.kendwa,
-    offerings: ['Full moon party', 'Snorkelling and diving', 'Sunset dhow cruise', 'Beach bars', 'Water sports'] },
-  { name: 'Paje Beach', slug: 'paje-beach', type: 'beach', region: 'Zanzibar',
-    description: 'A long stretch of powder sand on the east coast, popular for kitesurfing at low tide.',
-    lat: -6.25, lng: 39.5333, image: IMAGES.paje,
-    offerings: ['Kitesurfing', 'Seaweed farm visit', 'Swimming at high tide', 'Beach cafes', 'Bike rides to Jambiani'] },
-  { name: 'Jambiani Beach', slug: 'jambiani-beach', type: 'beach', region: 'Zanzibar',
-    description: 'A laid-back fishing village on the south-east coast with reef-protected swimming and local life close by.',
-    lat: -6.3167, lng: 39.55, image: IMAGES.jambiani,
-    offerings: ['Reef swimming', 'Fishing village tour', 'Snorkelling', 'Sunset walks', 'Local cooking classes'] },
-  { name: 'Kizimkazi Beach', slug: 'kizimkazi-beach', type: 'beach', region: 'Zanzibar',
-    description: 'The southernmost village of Zanzibar, famous for dolphin trips and the historic Kizimkazi mosque.',
-    lat: -6.3333, lng: 39.5167, image: IMAGES.kizimkazi,
-    offerings: ['Wild dolphin trips', 'Snorkelling', 'Historic mosque visit', 'Dhow sailing', 'Swimming'] },
-  { name: 'Matemwe Beach', slug: 'matemwe-beach', type: 'beach', region: 'Zanzibar',
-    description: 'A quiet north-east beach facing Mnemba Atoll, with white sand and some of the best snorkelling on the island.',
-    lat: -5.7833, lng: 39.35, image: IMAGES.matemwe,
-    offerings: ['Mnemba Atoll snorkelling', 'Dhow trips', 'Swimming', 'Seaweed farm visit', 'Beach relaxation'] },
-  { name: 'Bwejuu Beach', slug: 'bwejuu-beach', type: 'beach', region: 'Zanzibar',
-    description: 'A calm south-coast beach with a protective reef, palm trees and a slow village rhythm.',
-    lat: -6.15, lng: 39.55, image: IMAGES.bwejuu,
-    offerings: ['Reef-protected swimming', 'Kite surfing', 'Village walk', 'Sunset dhow', 'Beach lodges'] },
-  { name: 'Coco Beach (Oysterbay)', slug: 'coco-beach', type: 'beach', region: 'Dar es Salaam',
-    description: "Dar es Salaam's popular public beach on the Msasani peninsula, busy with swimmers, food stalls and weekend crowds.",
-    lat: -6.775, lng: 39.2833, image: IMAGES.coco,
-    offerings: ['Swimming', 'Local food stalls', 'Boat trips to Bongoyo', 'Beach volleyball', 'Sunset viewing'] },
-  { name: 'Kunduchi Beach', slug: 'kunduchi-beach', type: 'beach', region: 'Dar es Salaam',
-    description: 'A long sandy beach north of the city with hotels, water sports and calm swimming water.',
-    lat: -6.7, lng: 39.2917, image: IMAGES.kunduchi,
-    offerings: ['Swimming', 'Water sports', 'Beach hotels and restaurants', 'Family days out', 'Boat rides'] },
-  { name: 'Bongoyo Island', slug: 'bongoyo-island', type: 'beach', region: 'Dar es Salaam',
-    description: 'A marine reserve island a short boat ride from Dar es Salaam, with a picnic beach, snorkelling and monkeys.',
-    lat: -6.7333, lng: 39.25, image: IMAGES.bongoyo,
-    offerings: ['Snorkelling', 'Picnic beach', 'Nature trail', 'Monkeys and birds', 'Day boat trips'] },
-  { name: 'Mbudya Island', slug: 'mbudya-island', type: 'beach', region: 'Dar es Salaam',
-    description: 'An uninhabited island north of Dar es Salaam with white sand, clear water and seafood cooked on the shore.',
-    lat: -6.7167, lng: 39.2667, image: IMAGES.mbudya,
-    offerings: ['Snorkelling', 'Seafood lunch on the beach', 'Swimming', 'Hiking the island trail', 'Boat transfers'] },
-  { name: 'Zanzibar Beaches', slug: 'zanzibar-beaches', type: 'beach', region: 'Zanzibar',
-    description: 'The Indian Ocean shoreline of Unguja and Pemba: white sand, coral reefs and dhow sailing from north to south.',
-    lat: -6.2, lng: 39.5, image: IMAGES.zanzis,
-    offerings: ['Snorkelling and diving', 'Dhow cruises', 'Sunset sailing', 'Beach hopping', 'Spa and wellness'] },
-  { name: 'Dar es Salaam Beaches', slug: 'dar-es-salaam-beaches', type: 'beach', region: 'Dar es Salaam',
-    description: "The city coastline from Oysterbay to Kunduchi, plus the nearby islands of Bongoyo and Mbudya.",
-    lat: -6.8, lng: 39.28, image: IMAGES.dag,
-    offerings: ['City beaches', 'Island day trips', 'Snorkelling', 'Seafood', 'Boat charters'] },
-  { name: 'Mafia Island', slug: 'mafia-island', type: 'beach', region: 'Pwani',
-    description: 'A relaxed island south of Zanzibar known for whale sharks (seasonal), Chole Bay marine park and unspoilt reefs.',
-    lat: -7.95, lng: 39.75, image: IMAGES.mafia,
-    offerings: ['Whale shark season Oct-Mar', 'Chole Bay marine park', 'Diving and snorkelling', 'Chole ruins', 'Deep sea fishing'] },
+    let newUsers = 0;
+    const userIdByEmail = new Map();
+    for (const u of USERS) {
+      const existing = await client.query('SELECT id FROM users WHERE email = $1', [u.email]);
+      if (existing.rows.length) {
+        userIdByEmail.set(u.email, existing.rows[0].id);
+        continue;
+      }
+      const hash = await bcrypt.hash(u.password, 10);
+      const { rows } = await client.query(
+        `INSERT INTO users (name, email, password_hash, role)
+         VALUES ($1, $2, $3, $4) RETURNING id`,
+        [u.name, u.email, hash, u.role],
+      );
+      userIdByEmail.set(u.email, rows[0].id);
+      newUsers += 1;
+    }
+    const operatorId = userIdByEmail.get('operator@zuru.co.tz') || null;
 
-  // ---- Attractions ----
-  { name: 'Tanga', slug: 'tanga', type: 'attraction', region: 'Tanga',
-    description: 'A historic port city with the Amboni caves, old colonial architecture, Amboni Hills and quiet beaches nearby.',
-    lat: -5.07, lng: 39.1, image: IMAGES.tanga,
-    offerings: ['Amboni caves', 'Colonial architecture', 'Coastal beaches', 'Regional museum', 'Fish market'] },
-  { name: 'Zanzibar City Centre', slug: 'zanzibar-city-centre', type: 'attraction', region: 'Zanzibar',
-    description: 'The living heart of Zanzibar City, from the Darajani market and Forodhani gardens to the ferry terminal and harbour.',
-    lat: -6.1622, lng: 39.2, image: IMAGES.stone,
-    offerings: ['Darajani market', 'Forodhani gardens', 'Ferry terminal harbour', 'Local food', 'Shopping'] },
-  { name: 'Amboni Caves', slug: 'amboni-caves', type: 'attraction', region: 'Tanga',
-    description: "East Africa's largest cave system, a maze of limestone tunnels and chambers with stalactites and local legends.",
-    lat: -4.9, lng: 39.1, image: IMAGES.amboni,
-    offerings: ['Guided cave tour', 'Stalactites and stalagmites', 'Bat colonies', 'Local legends', 'Tanga day trip'] },
-];
+    let newDestinations = 0;
+    for (const d of DESTINATIONS) {
+      const { rowCount } = await client.query(
+        `INSERT INTO destinations (name, slug, region, description, latitude, longitude, cover_image)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (slug) DO NOTHING`,
+        [d.name, d.slug, d.region, d.description, d.lat, d.lng, d.cover || null],
+      );
+      newDestinations += rowCount;
+    }
+
+    const destRows = (await client.query('SELECT id, name FROM destinations')).rows;
+    const destByName = new Map(destRows.map((r) => [r.name, r.id]));
+
+    let newTours = 0;
+    let newDepartures = 0;
+    for (const t of TOURS) {
+      const destinationId = destByName.get(t.dest);
+      if (!destinationId) throw new Error(`seed: destination not found for tour "${t.title}": ${t.dest}`);
+      const slug = makeSlug(t.title);
+
+      let tourId;
+      const existing = await client.query('SELECT id FROM tours WHERE slug = $1', [slug]);
+      if (existing.rows.length) {
+        tourId = existing.rows[0].id;
+      } else {
+        const { rows } = await client.query(
+          `INSERT INTO tours
+             (destination_id, operator_id, title, slug, description, category, difficulty,
+              duration_days, price_tzs, max_capacity, inclusions, cover_image)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+           RETURNING id`,
+          [destinationId, operatorId, t.title, slug, t.description, t.category, t.difficulty,
+            t.days, t.price, t.cap, JSON.stringify(t.inclusions), t.cover || null],
+        );
+        tourId = rows[0].id;
+        newTours += 1;
+      }
+
+      for (const offset of DEPARTURE_OFFSETS) {
+        const { rowCount } = await client.query(
+          `INSERT INTO tour_departures (tour_id, start_date, capacity)
+           VALUES ($1, $2, $3)
+           ON CONFLICT (tour_id, start_date) DO NOTHING`,
+          [tourId, addDays(offset), t.cap],
+        );
+        newDepartures += rowCount;
+      }
+    }
+
+    await client.query('COMMIT');
+    console.log(`seed inserted: ${newUsers} users, ${newDestinations} destinations, ${newTours} tours, ${newDepartures} departures`);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+if (require.main === module) {
+  seed()
+    .then(() => pool.end())
+    .catch((err) => {
+      console.error('seed failed:', err.message || err);
+      pool.end().finally(() => process.exit(1));
+    });
+}
+
+module.exports = seed;
