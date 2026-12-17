@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import api, { apiErrorMessage } from '../api/client';
 import { Input, Button, Alert, Badge } from '../components/ui.jsx';
 import ImageUploader from '../components/ImageUploader.jsx';
+import { useLanguage } from '../lib/i18n.jsx';
 
 const initialsOf = (name) =>
   (name || 'U')
@@ -15,6 +16,7 @@ const initialsOf = (name) =>
     .toUpperCase();
 
 export default function Profile() {
+  const { t } = useLanguage();
   const { user, refreshMe, logout } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: user.name, phone: user.phone || '' });
@@ -36,7 +38,7 @@ export default function Profile() {
       if (form.phone.trim()) payload.phone = form.phone.trim();
       await api.patch('/auth/me', payload);
       await refreshMe();
-      setMsg({ type: 'success', text: 'Profile updated.' });
+      setMsg({ type: 'success', text: t('profile.updated') });
     } catch (err) {
       setMsg({ type: 'error', text: apiErrorMessage(err) });
     } finally {
@@ -51,9 +53,9 @@ export default function Profile() {
     try {
       await api.patch('/auth/me', { avatarUrl: url });
       await refreshMe();
-      setAvatarMsg({ type: 'success', text: 'Profile photo updated.' });
+      setAvatarMsg({ type: 'success', text: t('profile.photo_updated') });
     } catch (err) {
-      setAvatarMsg({ type: 'error', text: apiErrorMessage(err, 'Could not save your new photo') });
+      setAvatarMsg({ type: 'error', text: apiErrorMessage(err, t('profile.photo_error')) });
     }
   };
 
@@ -64,14 +66,14 @@ export default function Profile() {
       const { data } = await api.post('/auth/verify-email/send');
       setVerifyMsg({
         type: 'success',
-        text: data?.message || 'Verification link sent.',
+        text: data?.message || t('profile.verify_sent'),
         devToken: data?.devToken || '',
       });
       if (data?.verified) await refreshMe();
     } catch (err) {
       setVerifyMsg({
         type: 'error',
-        text: apiErrorMessage(err, 'Could not send the verification email'),
+        text: apiErrorMessage(err, t('profile.verify_error')),
         devToken: '',
       });
     } finally {
@@ -88,7 +90,7 @@ export default function Profile() {
       await logout();
       navigate('/login', {
         replace: true,
-        state: { message: 'Password changed. Please sign in with your new password.' },
+        state: { message: t('profile.pw_changed') },
       });
     } catch (err) {
       setPwMsg({ type: 'error', text: apiErrorMessage(err) });
@@ -99,31 +101,31 @@ export default function Profile() {
 
   return (
     <div className="max-w-lg mx-auto px-6 py-16">
-      <h1 className="font-display font-bold text-3xl mb-3">Your profile</h1>
+      <h1 className="font-display font-bold text-3xl mb-3">{t('profile.title')}</h1>
       <div className="flex flex-wrap items-center gap-2 mb-6">
         <span className="text-sm text-muted">{user.email}</span>
         <Badge tone="gold">{user.role}</Badge>
         <Badge tone={user.emailVerified ? 'success' : 'warn'}>
-          {user.emailVerified ? 'email verified' : 'email unverified'}
+          {user.emailVerified ? t('profile.verified') : t('profile.unverified')}
         </Badge>
       </div>
 
       {!user.emailVerified && (
         <div className="mb-6 space-y-2">
           <Button type="button" variant="outline" size="sm" onClick={resendVerification} disabled={verifyBusy}>
-            {verifyBusy ? 'Sending…' : 'Resend verification email'}
+            {verifyBusy ? t('forgot.sending') : t('profile.resend')}
           </Button>
           {verifyMsg.text && (
             <Alert tone={verifyMsg.type === 'success' ? 'success' : 'error'}>{verifyMsg.text}</Alert>
           )}
           {verifyMsg.devToken && (
             <p className="text-xs text-muted">
-              Dev link:{' '}
+              {t('profile.dev_link')}{' '}
               <Link
                 to={`/verify-email?token=${encodeURIComponent(verifyMsg.devToken)}`}
                 className="font-semibold text-gp hover:underline"
               >
-                Verify email
+                {t('profile.verify')}
               </Link>
             </p>
           )}
@@ -146,8 +148,8 @@ export default function Profile() {
           <ImageUploader
             kind="user"
             ownerId={user.id}
-            title="Profile photo"
-            buttonLabel={user.avatarUrl ? 'Change photo' : 'Upload photo'}
+            title={t('profile.photo')}
+            buttonLabel={user.avatarUrl ? t('profile.change_photo') : t('profile.upload_photo')}
             onUploaded={onAvatarUploaded}
           />
           {avatarMsg.text && (
@@ -157,18 +159,18 @@ export default function Profile() {
       </div>
 
       <form onSubmit={saveProfile} className="space-y-4 mb-10">
-        <Input label="Full name" required minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <Input label="Phone" placeholder="07XX XXX XXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
+        <Input label={t('auth.full_name')} required minLength={2} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        <Input label={t('profile.phone')} placeholder="07XX XXX XXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
         {msg.text && <Alert tone={msg.type === 'success' ? 'success' : 'error'}>{msg.text}</Alert>}
-        <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</Button>
+        <Button type="submit" disabled={busy}>{busy ? t('profile.saving') : t('profile.save')}</Button>
       </form>
 
-      <h2 className="font-display font-semibold text-xl mb-4">Change password</h2>
+      <h2 className="font-display font-semibold text-xl mb-4">{t('profile.change_password')}</h2>
       <form onSubmit={changePassword} className="space-y-4">
-        <Input label="Current password" type="password" required value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} />
-        <Input label="New password" type="password" required minLength={8} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} />
+        <Input label={t('profile.current_password')} type="password" required value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} />
+        <Input label={t('reset.new_password')} type="password" required minLength={8} value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} />
         {pwMsg.text && <Alert tone={pwMsg.type === 'success' ? 'success' : 'error'}>{pwMsg.text}</Alert>}
-        <Button type="submit" disabled={pwBusy} variant="outline">{pwBusy ? 'Updating…' : 'Update password'}</Button>
+        <Button type="submit" disabled={pwBusy} variant="outline">{pwBusy ? t('reset.updating') : t('profile.update_password')}</Button>
       </form>
     </div>
   );

@@ -4,8 +4,10 @@ import api, { apiErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext.jsx';
 import { tzs, dateShort, cap } from '../lib/format';
 import { Button, Select, Badge, PageLoader, EmptyState, Alert } from '../components/ui.jsx';
+import { useLanguage } from '../lib/i18n.jsx';
 
 function ReviewForm({ tourId, onPosted }) {
+  const { t } = useLanguage();
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [error, setError] = useState('');
@@ -19,7 +21,7 @@ function ReviewForm({ tourId, onPosted }) {
       setComment('');
       onPosted();
     } catch (err) {
-      setError(apiErrorMessage(err, 'Could not submit review'));
+      setError(apiErrorMessage(err, t('tour.review_error')));
     } finally {
       setBusy(false);
     }
@@ -27,21 +29,22 @@ function ReviewForm({ tourId, onPosted }) {
 
   return (
     <form onSubmit={submit} className="border border-line rounded-xl p-4 mt-4">
-      <p className="text-sm font-semibold mb-2">Leave a review</p>
+      <p className="text-sm font-semibold mb-2">{t('tour.review_title')}</p>
       {error && <div className="mb-2"><Alert>{error}</Alert></div>}
       <div className="flex gap-1 mb-2">
         {[1, 2, 3, 4, 5].map((n) => (
           <button type="button" key={n} onClick={() => setRating(n)} className={`text-xl cursor-pointer ${n <= rating ? 'text-gl' : 'text-line'}`}>★</button>
         ))}
       </div>
-      <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} placeholder="How was your trip?" className="w-full border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-gp mb-3" />
-      <Button type="submit" disabled={busy}>{busy ? 'Posting…' : 'Post review'}</Button>
-      <p className="text-xs text-muted mt-2">You can only review a tour after a completed booking.</p>
+      <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} placeholder={t('tour.review_placeholder')} className="w-full border border-line rounded-xl px-3 py-2 text-sm outline-none focus:border-gp mb-3" />
+      <Button type="submit" disabled={busy}>{busy ? t('tour.review_posting') : t('tour.review_submit')}</Button>
+      <p className="text-xs text-muted mt-2">{t('tour.review_note')}</p>
     </form>
   );
 }
 
 export default function TourDetail() {
+  const { t } = useLanguage();
   const { slug } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -74,19 +77,19 @@ export default function TourDetail() {
   const book = async () => {
     setError('');
     if (!user) return navigate('/login', { state: { from: { pathname: `/tours/${slug}` } } });
-    if (!departureId) return setError('Pick a departure date first.');
+    if (!departureId) return setError(t('tour.pick_departure'));
     setBusy(true);
     try {
       const { data } = await api.post('/bookings', { departureId, seats: Number(seats) });
       navigate(`/bookings/${data.data.id}`);
     } catch (err) {
-      setError(apiErrorMessage(err, 'Could not create booking'));
+      setError(apiErrorMessage(err, t('tour.book_error')));
     } finally {
       setBusy(false);
     }
   };
 
-  if (notFound) return <EmptyState title="Tour not found" hint="It may be unpublished or removed." />;
+  if (notFound) return <EmptyState title={t('common.tour_not_found')} hint={t('common.not_found_hint')} />;
   if (!tour) return <PageLoader />;
 
   return (
@@ -114,7 +117,7 @@ export default function TourDetail() {
 
           {tour.inclusions?.length > 0 && (
             <div className="mb-8">
-              <h3 className="font-display font-semibold text-lg mb-2">What's included</h3>
+              <h3 className="font-display font-semibold text-lg mb-2">{t('tour.included')}</h3>
               <ul className="grid grid-cols-2 gap-2 text-sm text-muted">
                 {tour.inclusions.map((i) => <li key={i}>✓ {i}</li>)}
               </ul>
@@ -123,12 +126,12 @@ export default function TourDetail() {
 
           <div className="flex items-center gap-2 mb-8">
             <span className="font-bold text-lg">⭐ {tour.rating}</span>
-            <span className="text-sm text-muted">({tour.reviewCount} review{tour.reviewCount === 1 ? '' : 's'})</span>
+            <span className="text-sm text-muted">({tour.reviewCount} {tour.reviewCount === 1 ? t('tour.review_one') : t('tour.review_many')})</span>
           </div>
 
-          <h3 className="font-display font-semibold text-lg mb-3">Reviews</h3>
+          <h3 className="font-display font-semibold text-lg mb-3">{t('tour.reviews')}</h3>
           {reviews.length === 0 ? (
-            <p className="text-sm text-muted">No reviews yet.</p>
+            <p className="text-sm text-muted">{t('tour.no_reviews')}</p>
           ) : (
             <div className="space-y-4 mb-2">
               {reviews.map((r) => (
@@ -147,33 +150,33 @@ export default function TourDetail() {
 
         <aside className="border border-line rounded-2xl p-5 h-fit sticky top-20">
           <div className="font-bold text-2xl mb-1">{tzs(tour.priceTzs)}</div>
-          <p className="text-xs text-muted mb-4">per person · {tour.durationDays} day{tour.durationDays > 1 ? 's' : ''}</p>
+          <p className="text-xs text-muted mb-4">{t('tour.per_person')} · {tour.durationDays} {tour.durationDays > 1 ? t('tour.days') : t('tour.day')}</p>
 
           {tour.departures.length === 0 ? (
-            <Alert tone="info">No upcoming departures scheduled.</Alert>
+            <Alert tone="info">{t('tour.no_departures')}</Alert>
           ) : (
             <>
-              <Select label="Departure date" value={departureId} onChange={(e) => setDepartureId(e.target.value)} className="mb-3">
+              <Select label={t('tour.departure')} value={departureId} onChange={(e) => setDepartureId(e.target.value)} className="mb-3">
                 {tour.departures.map((d) => (
                   <option key={d.id} value={d.id} disabled={d.seatsLeft === 0}>
-                    {dateShort(d.startDate)} — {d.seatsLeft} seat{d.seatsLeft === 1 ? '' : 's'} left
+                    {dateShort(d.startDate)} — {d.seatsLeft} {d.seatsLeft === 1 ? t('tour.seat') : t('tour.seats')} {t('tour.left')}
                   </option>
                 ))}
               </Select>
-              <Select label="Travellers" value={seats} onChange={(e) => setSeats(e.target.value)} className="mb-4">
+              <Select label={t('tour.travellers')} value={seats} onChange={(e) => setSeats(e.target.value)} className="mb-4">
                 {Array.from({ length: Math.min(selectedDep?.seatsLeft || 1, 10) }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>{n} traveller{n > 1 ? 's' : ''}</option>
+                  <option key={n} value={n}>{n} {n > 1 ? t('tour.travellers') : t('tour.traveller')}</option>
                 ))}
               </Select>
               {selectedDep && (
                 <div className="flex justify-between text-sm font-semibold mb-4 pt-3 border-t border-line">
-                  <span>Total</span>
+                  <span>{t('tour.total')}</span>
                   <span>{tzs(selectedDep.priceTzs * seats)}</span>
                 </div>
               )}
               {error && <div className="mb-3"><Alert>{error}</Alert></div>}
               <Button onClick={book} disabled={busy || !selectedDep || selectedDep.seatsLeft === 0} className="w-full justify-center">
-                {busy ? 'Booking…' : selectedDep?.seatsLeft === 0 ? 'Sold out' : 'Book now'}
+                {busy ? t('tour.booking') : selectedDep?.seatsLeft === 0 ? t('tour.sold_out') : t('btn.book')}
               </Button>
             </>
           )}

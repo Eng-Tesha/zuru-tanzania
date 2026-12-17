@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { apiErrorMessage } from '../api/client';
 import { Alert, Button, Input } from '../components/ui.jsx';
+import { useLanguage } from '../lib/i18n.jsx';
 
 export default function ForgotPassword() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -17,11 +19,11 @@ export default function ForgotPassword() {
     try {
       const { data } = await api.post('/auth/forgot-password', { email: email.trim() });
       setSent({
-        message: data?.message || 'If that account exists, a reset link is on its way.',
+        message: data?.message || t('forgot.default_message'),
         devToken: data?.devToken || '',
       });
     } catch (err) {
-      setError(apiErrorMessage(err, 'Could not request a reset link'));
+      setError(apiErrorMessage(err, t('forgot.error')));
     } finally {
       setBusy(false);
     }
@@ -31,9 +33,9 @@ export default function ForgotPassword() {
     <div className="flex min-h-[calc(100vh-72px)] items-center justify-center bg-cream px-4 py-12">
       <div className="fade-up w-full max-w-sm space-y-4 rounded-2xl border border-line bg-white p-6 shadow-sm">
         <div>
-          <h1 className="font-display text-lg font-bold">Forgot your password?</h1>
+          <h1 className="font-display text-lg font-bold">{t('forgot.title')}</h1>
           <p className="mt-1 text-sm text-muted">
-            Enter your account email and we will send you a reset link.
+            {t('forgot.subtitle')}
           </p>
         </div>
 
@@ -42,24 +44,24 @@ export default function ForgotPassword() {
             <Alert tone="success">{sent.message}</Alert>
             {sent.devToken && (
               <Alert tone="info">
-                Development mode:{' '}
+                {t('forgot.dev_mode')}{' '}
                 <Link
                   to={`/reset-password?token=${encodeURIComponent(sent.devToken)}`}
                   className="font-semibold text-gp underline"
                 >
-                  open the reset link
+                  {t('forgot.open_link')}
                 </Link>
                 .
               </Alert>
             )}
             <Link to="/login" className="block text-sm font-semibold text-gp hover:underline">
-              ← Back to login
+              ← {t('common.back_login')}
             </Link>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <Input
-              label="Email"
+              label={t('auth.email')}
               type="email"
               required
               autoComplete="email"
@@ -69,10 +71,10 @@ export default function ForgotPassword() {
             />
             {error && <Alert>{error}</Alert>}
             <Button type="submit" disabled={busy} className="w-full justify-center">
-              {busy ? 'Sending…' : 'Send reset link'}
+              {busy ? t('forgot.sending') : t('forgot.submit')}
             </Button>
             <Link to="/login" className="block text-center text-sm text-muted hover:underline">
-              ← Back to login
+              ← {t('common.back_login')}
             </Link>
           </form>
         )}

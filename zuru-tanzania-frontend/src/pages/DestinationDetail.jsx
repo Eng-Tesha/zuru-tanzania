@@ -4,8 +4,10 @@ import api from '../api/client';
 import { TourCard } from './Home.jsx';
 import { PageLoader, EmptyState } from '../components/ui.jsx';
 import { placeImage } from '../data/image.js';
+import { useLanguage } from '../lib/i18n.jsx';
 
 export default function DestinationDetail() {
+  const { t } = useLanguage();
   const { slug } = useParams();
   const [state, setState] = useState({ slug: null, dest: null, notFound: false });
   const [toursState, setToursState] = useState({ slug: null, tours: [] });
@@ -35,7 +37,7 @@ export default function DestinationDetail() {
     return () => { alive = false; };
   }, [dest]);
 
-  if (notFound) return <EmptyState title="Destination not found" hint="It may be unpublished or removed." />;
+  if (notFound) return <EmptyState title={t('common.destination_not_found')} hint={t('common.not_found_hint')} />;
   if (!dest) return <PageLoader />;
 
   const tours = toursState.slug === dest.slug ? toursState.tours : [];
@@ -54,12 +56,12 @@ export default function DestinationDetail() {
       </div>
 
       <div className="px-6 md:px-14 py-10 max-w-3xl">
-        <p className="text-ink leading-relaxed">{dest.description || 'No description yet.'}</p>
+        <p className="text-ink leading-relaxed">{dest.description || t('common.no_description')}</p>
       </div>
 
       {gallery.length > 0 && (
         <div className="px-6 md:px-14 pb-10 max-w-5xl">
-          <h2 className="font-display font-bold text-2xl mb-4">Photos</h2>
+          <h2 className="font-display font-bold text-2xl mb-4">{t('common.photos')}</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {gallery.map((img) => (
               <img
@@ -75,15 +77,15 @@ export default function DestinationDetail() {
       )}
 
       <div className="px-6 md:px-14 pb-16">
-        <h2 className="font-display font-bold text-2xl mb-5">Tours in {dest.name}</h2>
+        <h2 className="font-display font-bold text-2xl mb-5">{t('destination.tours_in')} {dest.name}</h2>
         {tours.length === 0 ? (
-          <EmptyState title="No tours here yet" hint="Check back soon, or browse other destinations." />
+          <EmptyState title={t('destination.empty_title')} hint={t('destination.empty_hint')} />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {tours.map((t) => <TourCard key={t.id} t={t} />)}
           </div>
         )}
-        <Link to="/destinations" className="inline-block mt-8 text-sm font-semibold text-gp hover:underline">← All destinations</Link>
+        <Link to="/destinations" className="inline-block mt-8 text-sm font-semibold text-gp hover:underline">← {t('destination.all')}</Link>
       </div>
     </div>
   );

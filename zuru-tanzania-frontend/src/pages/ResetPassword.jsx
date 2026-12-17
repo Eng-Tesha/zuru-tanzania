@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api, { apiErrorMessage } from '../api/client';
 import { Alert, Button, Input } from '../components/ui.jsx';
+import { useLanguage } from '../lib/i18n.jsx';
 
 export default function ResetPassword() {
+  const { t } = useLanguage();
   const [params] = useSearchParams();
   const token = params.get('token') || '';
   const navigate = useNavigate();
@@ -15,7 +17,7 @@ export default function ResetPassword() {
   const submit = async (e) => {
     e.preventDefault();
     if (password !== confirm) {
-      setError('Passwords do not match.');
+      setError(t('reset.mismatch'));
       return;
     }
     setBusy(true);
@@ -24,10 +26,10 @@ export default function ResetPassword() {
       await api.post('/auth/reset-password', { token, password });
       navigate('/login', {
         replace: true,
-        state: { message: 'Password updated. Please sign in with your new password.' },
+        state: { message: t('reset.success') },
       });
     } catch (err) {
-      setError(apiErrorMessage(err, 'Could not reset your password'));
+      setError(apiErrorMessage(err, t('reset.error')));
     } finally {
       setBusy(false);
     }
@@ -37,21 +39,21 @@ export default function ResetPassword() {
     <div className="flex min-h-[calc(100vh-72px)] items-center justify-center bg-cream px-4 py-12">
       <div className="fade-up w-full max-w-sm space-y-4 rounded-2xl border border-line bg-white p-6 shadow-sm">
         <div>
-          <h1 className="font-display text-lg font-bold">Choose a new password</h1>
-          <p className="mt-1 text-sm text-muted">Your reset link can only be used once.</p>
+          <h1 className="font-display text-lg font-bold">{t('reset.title')}</h1>
+          <p className="mt-1 text-sm text-muted">{t('reset.subtitle')}</p>
         </div>
 
         {!token ? (
           <div className="space-y-3">
-            <Alert>This reset link is missing its token. Request a new one.</Alert>
+            <Alert>{t('reset.missing')}</Alert>
             <Link to="/forgot-password" className="block text-sm font-semibold text-gp hover:underline">
-              Request a new reset link
+              {t('reset.new_link')}
             </Link>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
             <Input
-              label="New password"
+              label={t('reset.new_password')}
               type="password"
               required
               minLength={8}
@@ -60,7 +62,7 @@ export default function ResetPassword() {
               onChange={(e) => setPassword(e.target.value)}
             />
             <Input
-              label="Confirm new password"
+              label={t('reset.confirm')}
               type="password"
               required
               minLength={8}
@@ -70,10 +72,10 @@ export default function ResetPassword() {
             />
             {error && <Alert>{error}</Alert>}
             <Button type="submit" disabled={busy} className="w-full justify-center">
-              {busy ? 'Updating…' : 'Reset password'}
+              {busy ? t('reset.updating') : t('reset.submit')}
             </Button>
             <Link to="/login" className="block text-center text-sm text-muted hover:underline">
-              ← Back to login
+              ← {t('common.back_login')}
             </Link>
           </form>
         )}
