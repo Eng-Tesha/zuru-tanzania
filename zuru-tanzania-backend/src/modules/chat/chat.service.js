@@ -63,8 +63,10 @@ async function chat({ messages, userId, conversationId }) {
   let history = [];
   if (conversationId) {
     const { rows } = await query(
-      `SELECT role, content FROM chat_messages
-       WHERE conversation_id = $1 ORDER BY created_at ASC LIMIT 40`,
+      `SELECT role, content FROM (
+         SELECT role, content, created_at FROM chat_messages
+         WHERE conversation_id = $1 ORDER BY created_at DESC LIMIT 40
+       ) recent ORDER BY recent.created_at ASC`,
       [conversationId],
     );
     history = rows;
@@ -94,6 +96,7 @@ async function saveMessage({ conversationId, userId, role, content }) {
      VALUES ($1, $2, $3, $4) RETURNING id, created_at`,
     [conversationId, userId || null, role, content],
   );
+  await query('UPDATE chat_conversations SET updated_at = now() WHERE id = $1', [conversationId]);
   return rows[0];
 }
 
@@ -106,18 +109,24 @@ async function createConversation(userId, title) {
 }
 
 async function listConversations(userId) {
+  if (!userId) return [];
   const { rows } = await query(
     `SELECT id, title, created_at, updated_at
      FROM chat_conversations
-     WHERE user_id = $1 OR user_id IS NULL
+     WHERE user_id = $1
      ORDER BY updated_at DESC LIMIT 50`,
-    [userId || null],
+    [userId],
   );
   return rows;
 }
 
 async function deleteConversation(id, userId) {
-  await query('DELETE FROM chat_conversations WHERE id = $1 AND (user_id = $2 OR user_id IS NULL)', [id, userId || null]);
+  if (!userId) return 0;
+  const result = await query(
+    'DELETE FROM chat_conversations WHERE id = $1 AND user_id = $2',
+    [id, userId],
+  );
+  return result.rowCount;
 }
 
 module.exports = {

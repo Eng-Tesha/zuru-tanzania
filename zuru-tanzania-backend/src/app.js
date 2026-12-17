@@ -53,6 +53,7 @@ function getOpenapi() {
 }
 api.get('/openapi.json', (_req, res) => res.json(getOpenapi()));
 api.use('/docs', express.static(docsDir, { index: 'index.html' }));
+api.use('/config', require('./modules/config/routes'));
 api.use('/auth', require('./modules/auth/auth.routes'));
 api.use('/destinations', require('./modules/destinations/destinations.routes'));
 api.use('/tours', require('./modules/tours/tours.routes'));

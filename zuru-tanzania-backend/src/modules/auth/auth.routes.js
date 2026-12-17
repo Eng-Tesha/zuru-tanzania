@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
@@ -83,6 +84,80 @@ router.post('/login', authLimiter, validate({ body: loginSchema }), async (req, 
   const ok = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
   if (!user || !ok) throw AppError.unauthorized('Invalid email or password');
   if (!user.is_active) throw AppError.forbidden('Account is deactivated');
+  res.json({ user: publicUser(user), ...(await tokenPair(user)) });
+});
+
+// Verify a Google ID token via Google's tokeninfo endpoint (no extra dependency).
+// Returns the token payload, or null when Google rejects the token.
+async function verifyGoogleIdToken(idToken) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+      { signal: controller.signal }
+    );
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (err) {
+    if (err.name === 'AbortError') throw AppError.badGateway('Google verification timed out');
+    throw AppError.badGateway('Could not reach Google to verify the sign-in token');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+router.post('/google', authLimiter, validate({
+  body: z.object({ credential: z.string().trim().min(20).max(4096) }),
+}), async (req, res) => {
+  if (!env.google.clientId) {
+    throw new AppError(503, 'Google sign-in is not configured', 'GOOGLE_NOT_CONFIGURED');
+  }
+  const payload = await verifyGoogleIdToken(req.body.credential);
+  const emailVerified = payload && (payload.email_verified === true || payload.email_verified === 'true');
+  const issuerOk = payload && ['accounts.google.com', 'https://accounts.google.com'].includes(payload.iss);
+  const notExpired = payload && Number(payload.exp) * 1000 > Date.now();
+  if (
+    !payload || !payload.email || payload.aud !== env.google.clientId ||
+    !issuerOk || !emailVerified || !notExpired
+  ) {
+    throw AppError.unauthorized('Invalid Google token');
+  }
+
+  const email = String(payload.email).trim().toLowerCase();
+  const name = String(payload.name || email.split('@')[0]).trim().slice(0, 100) || 'Google user';
+  const picture = typeof payload.picture === 'string' && /^https?:\/\//i.test(payload.picture)
+    ? payload.picture.slice(0, 500)
+    : null;
+
+  const existing = (await query('SELECT * FROM users WHERE email = $1', [email])).rows[0];
+  let user;
+  if (existing) {
+    if (!existing.is_active) throw AppError.forbidden('Account is deactivated');
+    const { rows } = await query(
+      `UPDATE users
+       SET email_verified_at = COALESCE(email_verified_at, now()),
+           avatar_url = COALESCE(avatar_url, $2),
+           updated_at = now()
+       WHERE id = $1
+       RETURNING id, name, email, phone, role, avatar_url, email_verified_at`,
+      [existing.id, picture]
+    );
+    user = rows[0];
+  } else {
+    // Google accounts still need a password_hash value because the column is
+    // NOT NULL; a random secret keeps password login impossible until the user
+    // sets a password via the reset flow.
+    const randomSecret = crypto.randomBytes(32).toString('hex');
+    const hash = await bcrypt.hash(randomSecret, 12);
+    const { rows } = await query(
+      `INSERT INTO users (name, email, password_hash, avatar_url, email_verified_at)
+       VALUES ($1, $2, $3, $4, now())
+       RETURNING id, name, email, phone, role, avatar_url, email_verified_at`,
+      [name, email, hash, picture]
+    );
+    user = rows[0];
+  }
   res.json({ user: publicUser(user), ...(await tokenPair(user)) });
 });
 
@@ -199,14 +274,19 @@ router.patch(
     body: z.object({
       name: z.string().trim().min(2).max(100).optional(),
       phone: phoneField.optional(),
+      avatarUrl: z.string().url().max(500).optional(),
     }).refine((v) => Object.keys(v).length > 0, 'Nothing to update'),
   }),
   async (req, res) => {
-    const { name, phone } = req.body;
+    const { name, phone, avatarUrl } = req.body;
     const { rows } = await query(
-      `UPDATE users SET name = COALESCE($2, name), phone = COALESCE($3, phone), updated_at = now()
+      `UPDATE users
+       SET name = COALESCE($2, name),
+           phone = COALESCE($3, phone),
+           avatar_url = COALESCE($4, avatar_url),
+           updated_at = now()
        WHERE id = $1 RETURNING id, name, email, phone, role, avatar_url, email_verified_at`,
-      [req.user.id, name ?? null, phone ?? null]
+      [req.user.id, name ?? null, phone ?? null, avatarUrl ?? null]
     );
     res.json({ user: publicUser(rows[0]) });
   }

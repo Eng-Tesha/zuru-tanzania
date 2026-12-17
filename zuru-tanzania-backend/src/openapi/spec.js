@@ -55,11 +55,11 @@ const schemas = {
     type: 'object',
     properties: {
       id: uuid, name: { type: 'string' }, slug: { type: 'string' },
-      placeType: { type: 'string', enum: ['national_park', 'historic_site', 'beach', 'attraction'] },
+      placeType: { type: 'string', enum: ['national_park', 'historic_site', 'beach', 'attraction', 'museum'] },
       region: { type: 'string' }, description: { type: 'string' },
       latitude: { type: ['number', 'null'] }, longitude: { type: ['number', 'null'] },
       coverImage: { type: ['string', 'null'] }, offerings: { type: 'array', items: { type: 'string' } },
-      isPublished: { type: 'boolean' },
+      isPublished: { type: 'boolean' }, publishedAt: { type: ['string', 'null'] },
     },
   },
   PriceTier: {
@@ -175,8 +175,11 @@ function buildPaths() {
 
   p['/health'] = { get: { tags: ['Admin'], security: [], summary: 'Liveness and database check', responses: { 200: { description: 'OK' }, 503: { description: 'Degraded' } } } };
 
+  p['/api/config'] = { get: { tags: ['Config'], security: [], summary: 'Public runtime feature flags', description: 'Non-secret flags the frontend uses to decide which flows to render. `{ data: { payments: { provider, mockCheckoutEnabled }, ai: { enabled, configured }, google: { enabled, clientId }, uploads: { maxMb, publicBaseUrl } } }`.', responses: { 200: { description: 'Runtime config' } } } };
+
   p['/api/auth/register'] = { post: { ...auth, summary: 'Create an account (always a regular user)', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['name', 'email', 'password'], properties: { name: { type: 'string' }, email: { type: 'string', format: 'email' }, phone: { type: 'string' }, password: { type: 'string' } } } } } }, responses: { 201: { description: 'Tokens issued' }, 400: err('Validation failed or email taken'), 429: err('Rate limited') } } };
   p['/api/auth/login'] = { post: { ...auth, summary: 'Exchange credentials for tokens', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['email', 'password'], properties: { email: { type: 'string', format: 'email' }, password: { type: 'string' } } } } } }, responses: { 200: { description: 'Tokens issued' }, 401: err('Invalid email or password'), 403: err('Account deactivated') } } };
+  p['/api/auth/google'] = { post: { ...auth, summary: 'Sign in with a Google ID token', description: 'Verifies the Google Identity Services credential against Google tokeninfo, checks audience/issuer/email_verified/expiry, then finds or creates the user by email and issues tokens.', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['credential'], properties: { credential: { type: 'string' } } } } } }, responses: { 200: { description: 'Tokens issued' }, 401: err('Invalid Google token'), 403: err('Account deactivated'), 429: err('Rate limited'), 502: err('Google unreachable'), 503: err('Google sign-in not configured') } } };
   p['/api/auth/refresh'] = { post: { ...auth, summary: 'Rotate tokens', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['refreshToken'], properties: { refreshToken: { type: 'string' } } } } } }, responses: { 200: { description: 'New token pair' }, 401: err('Invalid or expired refresh token') } } };
   p['/api/auth/logout'] = { post: { ...auth, summary: 'Revoke one refresh token', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['refreshToken'], properties: { refreshToken: { type: 'string' } } } } } }, responses: { 204: { description: 'Revoked' } } } };
   p['/api/auth/logout-all'] = { post: { tags: ['Auth'], summary: 'Revoke every refresh token for the caller', responses: { 204: { description: 'Revoked' }, 401: err('Unauthenticated') } } };
@@ -184,7 +187,7 @@ function buildPaths() {
   p['/api/auth/reset-password'] = { post: { ...auth, summary: 'Consume a reset token and set a new password', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['token', 'password'], properties: { token: { type: 'string' }, password: { type: 'string' } } } } } }, responses: { 200: { description: 'Password updated' }, 400: err('Invalid or expired reset link') } } };
   p['/api/auth/verify-email/send'] = { post: { tags: ['Auth'], summary: 'Send an email verification link', responses: { 202: { description: 'Link sent' }, 429: err('A link was already sent') } } };
   p['/api/auth/verify-email'] = { post: { ...auth, summary: 'Consume a verification token', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['token'], properties: { token: { type: 'string' } } } } } }, responses: { 200: { description: 'Email verified' }, 400: err('Invalid or expired link') } } };
-  p['/api/auth/me'] = { get: { tags: ['Auth'], summary: 'The signed-in user', responses: { 200: { description: 'User object' }, 401: err('Unauthenticated') } }, patch: { tags: ['Auth'], summary: 'Update name or phone', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string' } } } } } }, responses: { 200: { description: 'Updated user' } } } };
+  p['/api/auth/me'] = { get: { tags: ['Auth'], summary: 'The signed-in user', responses: { 200: { description: 'User object' }, 401: err('Unauthenticated') } }, patch: { tags: ['Auth'], summary: 'Update name, phone or avatar', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { name: { type: 'string' }, phone: { type: 'string' }, avatarUrl: { type: 'string', format: 'url' } } } } } }, responses: { 200: { description: 'Updated user' } } } };
   p['/api/auth/change-password'] = { post: { tags: ['Auth'], summary: 'Change password', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['currentPassword', 'newPassword'], properties: { currentPassword: { type: 'string' }, newPassword: { type: 'string' } } } } } }, responses: { 204: { description: 'Changed; all sessions revoked' }, 401: err('Current password is incorrect') } } };
 
   p['/api/destinations'] = { get: { tags: ['Destinations'], security: [], summary: 'List destinations', parameters: page, responses: { 200: { description: 'List' } } }, post: { tags: ['Destinations'], summary: 'Create a destination (admin)', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['name', 'region'], properties: { name: { type: 'string' }, region: { type: 'string' }, description: { type: 'string' }, latitude: { type: 'number' }, longitude: { type: 'number' }, coverImage: { type: 'string' } } } } } }, responses: { 201: { description: 'Created' }, 403: err('Admin only') } } };
@@ -223,8 +226,8 @@ function buildPaths() {
   p['/api/tours/{tourId}/reviews'] = { get: { tags: ['Reviews'], security: [], summary: 'Reviews for a tour', parameters: [id('tourId')], responses: { 200: { description: 'List' } } }, put: { tags: ['Reviews'], summary: 'Create or update your review', parameters: [id('tourId')], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['rating'], properties: { rating: { type: 'integer', minimum: 1, maximum: 5 }, comment: { type: 'string' } } } } } }, responses: { 201: { description: 'Created' }, 403: err('No completed booking for this tour') } } };
   p['/api/reviews/{id}'] = { delete: { tags: ['Reviews'], summary: 'Delete your review', parameters: [id()], responses: { 204: { description: 'Deleted' } } } };
 
-  p['/api/uploads/{ownerType}/{ownerId}'] = { post: { tags: ['Uploads'], summary: 'Upload images (multipart field `images`)', description: 'Magic-byte sniffed; mismatch is rejected.', parameters: [{ name: 'ownerType', in: 'path', required: true, schema: { type: 'string', enum: ['destination', 'tour', 'user'] } }, id('ownerId')], requestBody: { required: true, content: { 'multipart/form-data': { schema: { type: 'object', properties: { images: { type: 'array', items: { type: 'string', format: 'binary' } } } } } } }, responses: { 201: { description: 'Uploaded' }, 400: err('Not a JPEG/PNG/WebP image') } } };
-  p['/api/uploads/{imageId}'] = { delete: { tags: ['Uploads'], summary: 'Delete an image', parameters: [id()], responses: { 204: { description: 'Deleted' } } } };
+  p['/api/uploads/{ownerType}/{ownerId}'] = { post: { tags: ['Uploads'], summary: 'Upload images (multipart field `images`, max 5)', description: 'Magic-byte sniffed; a declared/actual MIME mismatch is rejected. Stored URLs are absolute (`PUBLIC_BASE_URL/uploads/<file>`). Authorization: destination and place = admin; tour = owning operator or admin; user = self or admin.', parameters: [{ name: 'ownerType', in: 'path', required: true, schema: { type: 'string', enum: ['destination', 'tour', 'user', 'place'] } }, { name: 'ownerId', in: 'path', required: true, description: 'Owner UUID (or slug for destination/tour/place)', schema: { type: 'string' } }], requestBody: { required: true, content: { 'multipart/form-data': { schema: { type: 'object', properties: { images: { type: 'array', items: { type: 'string', format: 'binary' } } } } } } }, responses: { 201: { description: 'Uploaded: `{ data: [{ id, ownerType, ownerId, url, filename, createdAt }] }`' }, 400: err('Not a JPEG/PNG/WebP image or validation failed'), 401: err('Unauthenticated'), 403: err('Not allowed to upload for this owner'), 404: err('Owner not found') } } };
+  p['/api/uploads/{imageId}'] = { delete: { tags: ['Uploads'], summary: 'Delete an image', description: 'Allowed for the uploader, an admin, or an operator (non-user images). Also removes the stored file.', parameters: [id('imageId')], responses: { 204: { description: 'Deleted' }, 401: err('Unauthenticated'), 403: err('Not allowed'), 404: err('Not found') } } };
 
   p['/api/admin/stats'] = { get: { tags: ['Admin'], summary: 'Dashboard totals', responses: { 200: { description: 'Stats' }, 403: err('Admin only') } } };
   p['/api/admin/users'] = { get: { tags: ['Admin'], summary: 'List users', parameters: [ ...page, { name: 'role', in: 'query', schema: { type: 'string' } } ], responses: { 200: { description: 'List' } } } };
@@ -232,13 +235,89 @@ function buildPaths() {
   p['/api/admin/payments'] = { get: { tags: ['Admin'], summary: 'All payments', parameters: [ ...page, { name: 'status', in: 'query', schema: { type: 'string' } } ], responses: { 200: { description: 'List' } } } };
   p['/api/admin/maintenance/expire-bookings'] = { post: { tags: ['Admin'], summary: 'Run the stale-booking sweep now', responses: { 200: { description: 'Done' } } } };
 
-  // AI travel assistant surface (planner, safety, languages) -- protected by the
-  // same auth middleware as the rest of the API.
-  p['/api/ai/health'] = { get: { tags: ['AI'], security: [], summary: 'AI availability check', responses: { 200: { description: 'AI config' }, 404: err('AI not configured') } } };
-  p['/api/ai/phrases'] = { get: { tags: ['AI'], summary: 'Translation strings for the current locale', responses: { 200: { description: 'Locale map' } } } };
-  p['/api/ai/preferences'] = { get: { tags: ['AI'], summary: "User's planner + language prefs", responses: { 200: { description: 'Prefs' }, 404: err('Not found') } }, patch: { tags: ['AI'], summary: 'Merge planner + language prefs', requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { languageCode: { type: 'string' }, currencyCode: { type: 'string' }, homeRegion: { type: 'string' }, travelStyle: { type: 'string' }, budgetTier: { type: 'string' }, interests: { type: 'string' } } } } } }, responses: { 200: { description: 'Merged prefs' }, 401: err('Unauthenticated') } } };
+  // AI travel assistant surface (planner, translations, preferences).
+  p['/api/ai/health'] = { get: { tags: ['AI'], security: [], summary: 'AI availability check', responses: { 200: { description: '`{ data: { enabled, configured, model } }`' } } } };
+  p['/api/ai/phrases'] = {
+    get: {
+      tags: ['AI'],
+      security: [],
+      summary: 'Translation strings grouped by locale',
+      description: 'With no filters returns every locale: `{ data: { en: { key: value }, ... } }`.',
+      parameters: [{ name: 'key', in: 'query', schema: { type: 'string' } }, { name: 'locale', in: 'query', schema: { type: 'string' } }],
+      responses: { 200: { description: 'Locale map' } },
+    },
+    post: {
+      tags: ['AI'],
+      summary: 'Create or update a translation string (admin)',
+      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['key', 'locale', 'value'], properties: { key: { type: 'string' }, locale: { type: 'string' }, value: { type: 'string' } } } } } },
+      responses: { 201: { description: 'Saved: `{ data: { key, locale, value } }`' }, 400: err('Validation failed'), 401: err('Unauthenticated'), 403: err('Admin only') },
+    },
+  };
+  p['/api/ai/preferences'] = {
+    get: { tags: ['AI'], summary: "User's planner + language prefs", description: 'Returns defaults (en, TZS, empty fields) when the user has not saved any yet.', responses: { 200: { description: 'Prefs' }, 401: err('Unauthenticated') } },
+    patch: { tags: ['AI'], summary: 'Merge planner + language prefs', requestBody: { content: { 'application/json': { schema: { type: 'object', properties: { languageCode: { type: 'string' }, currencyCode: { type: 'string' }, homeRegion: { type: 'string' }, travelStyle: { type: 'string' }, budgetTier: { type: 'string' }, interests: { type: 'string' } } } } } }, responses: { 200: { description: 'Merged prefs' }, 401: err('Unauthenticated') } },
+  };
   p['/api/ai/plans'] = { get: { tags: ['AI'], summary: 'Saved planner outputs', responses: { 200: { description: 'Planner list' }, 401: err('Unauthenticated') } } };
-  p['/api/ai/plan'] = { post: { tags: ['AI'], summary: 'Ask the AI for a day-by-day trip plan', description: 'Calls OPENAI_API_KEY when configured; otherwise returns a deterministic fallback plan. Persists the plan for later viewing.', parameters: [id('destination'), id('startDate'), id('endDate'), id('travellers'), id('budgetBrief'), id('notes')], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { destination: { type: 'string' }, startDate: { type: 'string' }, endDate: { type: 'string' }, travellers: { type: 'string' }, budgetBrief: { type: 'string' }, notes: { type: 'string' } } } } } }, responses: { 201: { description: 'Plan created' }, 401: err('Unauthenticated'), 503: err('AI unavailable') } } };
+  p['/api/ai/plan'] = {
+    post: {
+      tags: ['AI'],
+      summary: 'Ask the AI for a day-by-day trip plan',
+      description: 'Calls OPENAI_API_KEY when configured; otherwise returns a deterministic fallback plan. Persists the plan for later viewing.',
+      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', properties: { destination: { type: 'string' }, startDate: { type: 'string' }, endDate: { type: 'string' }, travellers: { type: 'string' }, budgetBrief: { type: 'string' }, notes: { type: 'string' } } } } } },
+      responses: { 201: { description: 'Plan created' }, 401: err('Unauthenticated'), 503: err('AI unavailable') },
+    },
+  };
+
+  // Places directory (national parks, historic sites, beaches, museums).
+  p['/api/places'] = {
+    get: {
+      tags: ['Places'],
+      security: [],
+      summary: 'List places',
+      parameters: [
+        ...page,
+        { name: 'place_type', in: 'query', schema: { type: 'string', enum: ['national_park', 'historic_site', 'beach', 'attraction', 'museum'] } },
+        { name: 'region', in: 'query', schema: { type: 'string' } },
+        { name: 'q', in: 'query', schema: { type: 'string' } },
+      ],
+      responses: { 200: { description: 'List', content: { 'application/json': { schema: listOf(ref('Place')) } } } },
+    },
+  };
+  p['/api/places/regions'] = { get: { tags: ['Places'], security: [], summary: 'Place counts by region and type', responses: { 200: { description: 'List' } } } };
+  p['/api/places/seed'] = { post: { tags: ['Places'], summary: 'Re-run the demo place seed (admin, idempotent)', responses: { 201: { description: 'Seeded' }, 403: err('Admin only') } } };
+  p['/api/places/{idOrSlug}'] = { get: { tags: ['Places'], security: [], summary: 'Place detail', parameters: [{ name: 'idOrSlug', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Detail' }, 404: err('Not found') } } };
+  p['/api/places/{idOrSlug}/images'] = { get: { tags: ['Places'], security: [], summary: 'Gallery images for a place', parameters: [{ name: 'idOrSlug', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Array of `{ id, url }`' }, 404: err('Not found') } } };
+
+  // AI travel assistant chat.
+  p['/api/chat'] = {
+    post: {
+      tags: ['Chat'],
+      security: [],
+      summary: 'Send a message to the AI travel assistant',
+      description: 'Auth optional (Bearer attaches the conversation to the user). Anonymous conversations have user_id NULL and are claimed by a signed-in caller; a conversation owned by someone else returns 404. Returns 503 without storing anything when OPENAI_API_KEY is not configured.',
+      requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['message'], properties: { conversationId: uuid, message: { type: 'string' }, messages: { type: 'array', items: { type: 'object', required: ['role', 'content'], properties: { role: { type: 'string', enum: ['user', 'assistant'] }, content: { type: 'string' } } } } } } } } },
+      responses: { 200: { description: '`{ data: { conversationId, reply, usage } }`' }, 404: err('Conversation not found'), 503: err('AI assistant not configured') },
+    },
+  };
+  p['/api/chat/conversations'] = { get: { tags: ['Chat'], summary: "List the signed-in user's conversations", responses: { 200: { description: 'List' }, 401: err('Unauthenticated') } } };
+  p['/api/chat/conversations/{id}'] = { delete: { tags: ['Chat'], summary: 'Delete one of your conversations', parameters: [id()], responses: { 204: { description: 'Deleted' }, 404: err('Not found') } } };
+  p['/api/chat/health'] = { get: { tags: ['Chat'], security: [], summary: 'Chat AI availability', responses: { 200: { description: '`{ data: { enabled, configured, model } }`' } } } };
+
+  // Currency exchange.
+  p['/api/currency'] = { get: { tags: ['Currency'], security: [], summary: 'Exchange rates quoted per TZS', parameters: [{ name: 'base', in: 'query', schema: { type: 'string', default: 'TZS' } }], responses: { 200: { description: 'Rates list with meta.base' }, 400: err('Only TZS base is supported') } } };
+  p['/api/currency/convert'] = { get: { tags: ['Currency'], security: [], summary: 'Convert an amount between currencies', parameters: [{ name: 'from', in: 'query', required: true, schema: { type: 'string', minLength: 3, maxLength: 3 } }, { name: 'to', in: 'query', required: true, schema: { type: 'string', minLength: 3, maxLength: 3 } }, { name: 'amount', in: 'query', required: true, schema: { type: 'number', minimum: 0 } }], responses: { 200: { description: '`{ data: { amount, from, to, result, rate } }`' }, 404: err('Unknown currency') } } };
+
+  // Travel directories (public, read-only).
+  p['/api/hotels'] = { get: { tags: ['Stays'], security: [], summary: 'Search accommodation (hotels, lodges, resorts, ...)', parameters: [ ...page, { name: 'city', in: 'query', schema: { type: 'string' } }, { name: 'placeSlug', in: 'query', schema: { type: 'string' } }, { name: 'category', in: 'query', schema: { type: 'string', enum: ['hotel', 'lodge', 'resort', 'apartment', 'villa', 'guesthouse', 'bnb', 'hostel', 'campsite', 'homestay'] } }, { name: 'minPrice', in: 'query', schema: { type: 'number' } }, { name: 'maxPrice', in: 'query', schema: { type: 'number' } }, { name: 'stars', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 5 } }, { name: 'q', in: 'query', schema: { type: 'string' } } ], responses: { 200: { description: 'List' } } } };
+  p['/api/hotels/{id}'] = { get: { tags: ['Stays'], security: [], summary: 'Stay detail by UUID or slug', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Detail' }, 404: err('Not found') } } };
+  p['/api/restaurants'] = { get: { tags: ['Restaurants'], security: [], summary: 'Search restaurants', parameters: [ ...page, { name: 'city', in: 'query', schema: { type: 'string' } }, { name: 'cuisine', in: 'query', schema: { type: 'string' } }, { name: 'dietary', in: 'query', schema: { type: 'string' } }, { name: 'minLevel', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 5 } }, { name: 'maxLevel', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 5 } }, { name: 'q', in: 'query', schema: { type: 'string' } } ], responses: { 200: { description: 'List' } } } };
+  p['/api/restaurants/{id}'] = { get: { tags: ['Restaurants'], security: [], summary: 'Restaurant detail by UUID or slug', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Detail' }, 404: err('Not found') } } };
+  p['/api/hospitals'] = { get: { tags: ['Hospitals'], security: [], summary: 'Search health facilities', parameters: [ ...page, { name: 'city', in: 'query', schema: { type: 'string' } }, { name: 'type', in: 'query', schema: { type: 'string', enum: ['hospital', 'clinic', 'emergency', 'pharmacy', 'lab', 'specialist'] } }, { name: 'emergency', in: 'query', schema: { type: 'string', enum: ['true', 'false'] } }, { name: 'q', in: 'query', schema: { type: 'string' } } ], responses: { 200: { description: 'List' } } } };
+  p['/api/hospitals/{id}'] = { get: { tags: ['Hospitals'], security: [], summary: 'Facility detail by UUID or slug', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: { description: 'Detail' }, 404: err('Not found') } } };
+  p['/api/transport'] = { get: { tags: ['Transport'], security: [], summary: 'Search public transport routes', parameters: [ ...page, { name: 'from', in: 'query', schema: { type: 'string' } }, { name: 'to', in: 'query', schema: { type: 'string' } }, { name: 'transitType', in: 'query', schema: { type: 'string', enum: ['bus', 'daladala', 'bodaboda', 'ferry', 'train', 'minibus', 'shuttle'] } }, { name: 'q', in: 'query', schema: { type: 'string' } } ], responses: { 200: { description: 'List' } } } };
+  p['/api/transport/{id}'] = { get: { tags: ['Transport'], security: [], summary: 'Route detail', parameters: [id()], responses: { 200: { description: 'Detail' }, 404: err('Not found') } } };
+  p['/api/flights'] = { get: { tags: ['Flights'], security: [], summary: 'Search flight offers', parameters: [ ...page, { name: 'origin', in: 'query', schema: { type: 'string' } }, { name: 'destination', in: 'query', schema: { type: 'string' } }, { name: 'departureDate', in: 'query', schema: { type: 'string', format: 'date' } }, { name: 'cabin', in: 'query', schema: { type: 'string', enum: ['economy', 'business', 'first'] } }, { name: 'maxPrice', in: 'query', schema: { type: 'number' } } ], responses: { 200: { description: 'List' } } } };
+  p['/api/flights/{id}'] = { get: { tags: ['Flights'], security: [], summary: 'Flight offer detail', parameters: [id()], responses: { 200: { description: 'Detail' }, 404: err('Not found') } } };
 
   return p;
 }
@@ -255,16 +334,25 @@ const build = () => ({
     { url: 'http://localhost:4000', description: 'Local development' },
   ],
   tags: [
-    { name: 'Auth', description: 'Registration, login, tokens, password reset' },
+    { name: 'Config', description: 'Public runtime feature flags' },
+    { name: 'Auth', description: 'Registration, login (incl. Google), tokens, password reset' },
     { name: 'Destinations', description: 'Where tours run' },
     { name: 'Tours', description: 'Catalogue, departures and price tiers' },
     { name: 'Bookings', description: 'Seat reservation and lifecycle' },
     { name: 'Payments', description: 'Mobile money, cards and refunds' },
     { name: 'Promos', description: 'Discount codes' },
     { name: 'Reviews', description: 'Ratings after a completed trip' },
-    { name: 'Uploads', description: 'Tour, destination and avatar images' },
+    { name: 'Uploads', description: 'Destination, tour, place and avatar images' },
+    { name: 'Places', description: 'National parks, historic sites, beaches, museums and galleries' },
+    { name: 'Stays', description: 'Hotels, lodges, resorts and other accommodation' },
+    { name: 'Restaurants', description: 'Where to eat' },
+    { name: 'Hospitals', description: 'Hospitals, clinics and pharmacies' },
+    { name: 'Transport', description: 'Public transport routes' },
+    { name: 'Flights', description: 'Flight offers' },
+    { name: 'Currency', description: 'TZS exchange rates and conversion' },
+    { name: 'Chat', description: 'AI travel assistant chat history' },
     { name: 'Admin', description: 'Operations' },
-    { name: 'AI', description: 'Trip planner, safety, languages' },
+    { name: 'AI', description: 'Trip planner, translations and preferences' },
   ],
   components: {
     securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } },

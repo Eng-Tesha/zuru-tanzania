@@ -5,7 +5,7 @@ Tourism & travel booking API (Node.js, Express 5, PostgreSQL). See `PROGRESS.md`
 ## Quick start
 ```bash
 cp .env.example .env
-npm install
+npm ci            # npm install hits an openai@4 / zod@4 peer conflict
 npm run migrate
 npm run seed      # demo data (dev only)
 npm run dev       # http://localhost:4000
@@ -20,7 +20,9 @@ docker compose run --rm notify     # drain notification queue once
 
 ## Endpoints (all under `/api`)
 
-**Auth** - `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/change-password`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email/send`, `/auth/verify-email`; `GET|PATCH /auth/me`
+**Config** - `GET /config` (public runtime flags: `payments.provider`, `payments.mockCheckoutEnabled`, `ai.enabled`, `ai.configured`, `google.enabled`, `google.clientId`, `uploads.maxMb`, `uploads.publicBaseUrl`)
+
+**Auth** - `POST /auth/register`, `/auth/login`, `/auth/google` (Google ID token; 503 until `GOOGLE_CLIENT_ID` is set), `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/change-password`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email/send`, `/auth/verify-email`; `GET|PATCH /auth/me` (`name`, `phone`, `avatarUrl`)
 
 **Destinations** - `GET /destinations`, `/destinations/regions`, `/destinations/:idOrSlug`; admin: `POST`, `PATCH /:id`, `DELETE /:id`
 
@@ -34,9 +36,17 @@ docker compose run --rm notify     # drain notification queue once
 
 **Reviews** - `GET /tours/:tourId/reviews`, `PUT /tours/:tourId/reviews` (after completed booking), `DELETE /reviews/:id`
 
-**Uploads** - `POST /uploads/:destination|tour|user/:ownerId` (multipart field `images`, magic-byte sniffed), `DELETE /uploads/:imageId`; files served from `/uploads/*`
+**Uploads** - `POST /uploads/:ownerType/:ownerId` (`ownerType` = `destination | tour | user | place`; multipart field `images`, max 5, magic-byte sniffed; returns absolute URLs from `PUBLIC_BASE_URL`), `DELETE /uploads/:imageId`; files served from `/uploads/*`. Roles: destination/place = admin; tour = owning operator or admin; user = self or admin.
 
-**Admin** - `GET /admin/stats`, `/admin/users`, `/admin/payments`; `PATCH /admin/users/:id`; `POST /admin/maintenance/expire-bookings`
+**Places** - `GET /places` (filters: `place_type, region, q`), `GET /places/regions`, `GET /places/:idOrSlug`, `GET /places/:idOrSlug/images`; admin: `POST /places/seed` (idempotent demo seed)
+
+**Directories (public, read-only)** - `GET /hotels`, `GET /hotels/:idOrSlug`; `GET /restaurants`, `GET /restaurants/:idOrSlug`; `GET /hospitals`, `GET /hospitals/:idOrSlug`; `GET /transport`, `GET /transport/:id`; `GET /flights`, `GET /flights/:id`
+
+**Currency** - `GET /currency` (TZS-based rates), `GET /currency/convert?from=&to=&amount=`
+
+**AI assistant** - `GET /ai/health`; `GET /ai/phrases` (all locales when unfiltered), `POST /ai/phrases` (admin upsert); `GET|PATCH /ai/preferences`; `GET /ai/plans`, `POST /ai/plan`; `POST /chat` (503 when no `OPENAI_API_KEY`), `GET /chat/conversations`, `DELETE /chat/conversations/:id`, `GET /chat/health`
+
+**Admin** - `GET /admin/stats`, `/admin/users`, `/admin/payments`; `PATCH /admin/users/:id`; `POST /admin/maintenance/expire-bookings`; `GET /ai/seed` (admin content flags)
 
 **Docs** - `GET /api/openapi.json`, `GET /api/docs` (Swagger UI)
 
@@ -54,12 +64,12 @@ Health check: `GET /health`.
 ## Tests
 ```bash
 npm run migrate && npm run seed
-npm test            # 24 e2e tests (requires throwaway DB)
+npm test            # 24 e2e tests (requires throwaway DB; newer modules not covered yet)
 npm run notify -- --stats   # show notification queue depth
 ```
 
 ## Environment
-Key variables: `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET`, `CORS_ORIGINS`, `PUBLIC_BASE_URL`, `UPLOAD_DIR`.
+Key variables: `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET`, `CORS_ORIGINS`, `PUBLIC_BASE_URL`, `UPLOAD_DIR`, `GOOGLE_CLIENT_ID` (optional; enables `POST /auth/google`).
 
 Mail: `MAIL_TRANSPORT=console|json|smtp`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`.
 

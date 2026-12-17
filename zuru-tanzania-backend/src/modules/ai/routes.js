@@ -1,19 +1,19 @@
 const router = require('express').Router();
 const { z } = require('zod');
 const { query } = require('../../config/db');
-const AppError = require('../../utils/AppError');
-const { optionalAuth } = require('../../middleware/auth');
-const { requireAuth } = require('../../middleware/auth');
+const { optionalAuth, requireAuth, requireRole } = require('../../middleware/auth');
 const validate = require('../../middleware/validate');
 const env = require('../../config/env');
-const logger = require('../../config/logger');
+const { logger } = require('../../config/logger');
 
 // Fallback trip plan: used when AI is not configured (including true offline).
-function fallbackPlan({ destination, travellers, budgetBrief, notes }) {
+function fallbackPlan({ destination, travellers, budgetBrief, notes, cheapestUnit = 0 }) {
   const lines = ['Fallback trip plan (no AI configured):'];
   const dest = destination || 'anywhere in Tanzania';
   const travellersCount = travellers || '1';
-  const budget = budgetBrief || `TZS ${cheapestUnit > 0 ? cheapestUnit * 400000 : 0} minimum whole-trip budget`;
+  const budget = budgetBrief || (cheapestUnit > 0
+    ? `from TZS ${cheapestUnit.toLocaleString()} per person (cheapest published tour)`
+    : 'flexible (no published tour prices yet)');
   lines.push(
     `Day-by-day plan for ${dest} with ${travellersCount} traveller(s), budget ${budget}.`,
   );
@@ -52,12 +52,10 @@ router.get('/health', (_req, res) => {
 // GET /api/ai/phrases — user-editable translation strings, in the user's
 // preferred languages ordered by order_idx.
 const phraseSchema = z.string().min(1).max(100);
-const phraseQuery = z
-  .object({
-    key: phraseSchema.optional(),
-    locale: phraseSchema.optional(),
-  })
-  .refine((v) => Boolean(v.key || v.locale), 'key or locale is required');
+const phraseQuery = z.object({
+  key: phraseSchema.optional(),
+  locale: phraseSchema.optional(),
+});
 
 router.get('/phrases', optionalAuth, validate({ query: phraseQuery }), async (req, res) => {
   const { key, locale } = req.query;
@@ -89,14 +87,41 @@ router.get('/phrases', optionalAuth, validate({ query: phraseQuery }), async (re
   res.json({ data: Object.fromEntries([...byLocale].map(([loc, m]) => [loc, Object.fromEntries(m)])) });
 });
 
+// POST /api/ai/phrases — create or update a translation string (admin only).
+const phraseWriteSchema = z.object({
+  key: z.string().trim().min(1).max(200),
+  locale: z.string().trim().min(2).max(10),
+  value: z.string().trim().min(1).max(2000),
+});
+
+router.post('/phrases', requireAuth, requireRole('admin'), validate({ body: phraseWriteSchema }), async (req, res) => {
+  const { key, locale, value } = req.body;
+  const { rows } = await query(
+    `INSERT INTO translation_keys (key, locale, value)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (key, locale) DO UPDATE SET value = EXCLUDED.value
+     RETURNING key, locale, value`,
+    [key, locale, value]
+  );
+  res.status(201).json({ data: rows[0] });
+});
+
 // GET /api/ai/preferences — logged-in user's planner + language prefs.
 router.get('/preferences', requireAuth, async (req, res) => {
   const { rows } = await query(
     `SELECT user_id, language_code, currency_code, home_region, travel_style, budget_tier, interests
      FROM user_ai_preferences WHERE user_id = $1`, [req.user.id],
   );
-  const row = rows[0];
-  if (!row) throw AppError.notFound('Preferences not found');
+  // Return defaults on first use instead of a 404 the client has to special-case.
+  const row = rows[0] || {
+    user_id: req.user.id,
+    language_code: 'en',
+    currency_code: 'TZS',
+    home_region: '',
+    travel_style: '',
+    budget_tier: '',
+    interests: '',
+  };
   res.json({ data: row });
 });
 
@@ -153,7 +178,7 @@ router.get('/plans', requireAuth, async (req, res) => {
   res.json({ data: rows });
 });
 
-// POST /api/ai/plans — ask the AI for a grounded trip plan.
+// POST /api/ai/plan request body.
 const createSchema = z.object({
   destination: z.string().trim().max(160).optional(),
   startDate: z.string().trim().max(160).optional(),
@@ -178,6 +203,7 @@ router.post('/plan', requireAuth, validate({ body: createSchema }), async (req, 
   const cheapestUnit = Number(unitRows[0]?.cheapest_unit ?? 0);
 
   // 2) Call the AI if enabled, otherwise build a deterministic fallback plan.
+  let plan;
   if (env.ai.enabled && env.ai.apiKey) {
     const OpenAI = require('openai');
     const client = new OpenAI({ apiKey: env.ai.apiKey });
@@ -226,7 +252,7 @@ router.post('/plan', requireAuth, validate({ body: createSchema }), async (req, 
       return res.status(503).json({ error: { code: 'ai_unavailable', message: 'The AI planner is not available right now.' } });
     }
   } else {
-    plan = fallbackPlan({ destination, travellers, budgetBrief, notes });
+    plan = fallbackPlan({ destination, travellers, budgetBrief, notes, cheapestUnit });
   }
 
   // 3) Persist the plan (no PII beyond the fields the user supplied).
@@ -239,6 +265,5 @@ router.post('/plan', requireAuth, validate({ body: createSchema }), async (req, 
 });
 
 module.exports = router;
-237
 
 

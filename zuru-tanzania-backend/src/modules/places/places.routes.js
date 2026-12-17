@@ -82,9 +82,15 @@ router.get('/:idOrSlug', optionalAuth, async (req, res) => {
 router.get('/:idOrSlug/images', optionalAuth, async (req, res) => {
   const { idOrSlug } = req.params;
   const isUuid = /^[0-9a-f-]{36}$/i.test(idOrSlug);
+  const { rows: placeRows } = await query(
+    `SELECT id, is_published FROM places WHERE ${isUuid ? 'id' : 'slug'} = $1`, [idOrSlug]
+  );
+  const place = placeRows[0];
+  const isStaff = req.user && ['admin', 'operator'].includes(req.user.role);
+  if (!place || (!place.is_published && !isStaff)) throw AppError.notFound('Place not found');
   const { rows } = await query(
     `SELECT id, url FROM images WHERE owner_type = 'place' AND owner_id = $1 ORDER BY created_at`,
-    [idOrSlug || null]
+    [place.id]
   );
   res.json({ data: rows });
 });

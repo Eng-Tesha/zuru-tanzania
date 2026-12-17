@@ -20,6 +20,10 @@ const env = {
     refreshTtlDays: Number(process.env.REFRESH_TOKEN_TTL_DAYS || 30),
   },
   corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
+  google: {
+    // Public OAuth client id used to verify Google ID tokens; empty disables Google sign-in.
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+  },
   upload: {
     dir: process.env.UPLOAD_DIR || 'uploads',
     maxMb: Number(process.env.MAX_UPLOAD_MB || 5),
