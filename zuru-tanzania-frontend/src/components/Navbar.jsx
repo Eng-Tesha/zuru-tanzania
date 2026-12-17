@@ -122,7 +122,7 @@ export default function Navbar() {
           </Link>
 
           <Link
-            to="/places"
+            to="/currency"
             aria-label="Wallet"
             className="flex items-center gap-2 rounded-full border border-line bg-white px-3 py-2.5 text-sm font-semibold text-ink/75 transition-colors hover:bg-surface hover:text-ink"
           >
@@ -222,7 +222,7 @@ export default function Navbar() {
             </Link>
 
             <Link
-              to="/places"
+              to="/currency"
               className="rounded-full px-4 py-3 text-sm font-semibold text-ink/75 transition-colors hover:bg-surface"
             >
               <span className="inline-flex items-center gap-2">

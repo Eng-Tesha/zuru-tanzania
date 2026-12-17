@@ -1,93 +1,100 @@
 # Zuru Tanzania
 
+A Tanzanian tourism and travel booking platform. The repository contains two apps:
 
+- **`zuru-tanzania-backend/`** — Node 22, Express 5, PostgreSQL 16, plain SQL via `pg`, Zod 4 validation, JWT auth, mobile-money payments, OpenAI-powered planner/chat, OpenAPI docs.
+- **`zuru-tanzania-frontend/`** — React 19, Vite 8, Tailwind CSS 3, React Router 7, Leaflet maps.
 
-## Getting started
+## Features
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- Destinations, places directory with galleries, tours with departures and price tiers
+- Bookings with seat reservation, per-traveller manifests, promo codes and deposits
+- Mobile-money payments: mock (dev), Pesapal, Selcom and M-Pesa Daraja, with verified webhooks and refunds
+- Reviews, notifications outbox, email verification and password reset, Google sign-in
+- AI trip planner and chat assistant (deterministic fallback when no OpenAI key is set)
+- Travel directories: flights, stays, restaurants, hospitals, transport, currency converter and attractions map
+- Profile with image uploads (avatars and admin cover images)
+- Admin/operator dashboard: stats, destinations, tours, departures, bookings, users and payment refunds
+- Runtime frontend configuration served by `GET /api/config` (mock payments, AI, Google sign-in, upload limits)
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Prerequisites
 
-## Add your files
+- Node.js 22+
+- PostgreSQL 16 (or Docker for `docker compose up` in the backend)
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## Quick start
 
+### 1. Backend
+
+```bash
+cd zuru-tanzania-backend
+cp .env.example .env          # set DATABASE_URL and secrets
+npm ci                        # use npm ci (openai@4 peer resolution)
+npm run migrate && npm run seed
+npm run dev                   # http://localhost:4000, health at /health
 ```
-cd existing_repo
-git remote add origin http://102.223.8.140:9000/its_george/zuru-tanzania.git
-git branch -M main
-git push -uf origin main
+
+Seed data includes demo accounts (**dev only — delete before any real deployment**):
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@zuru.co.tz` | `Admin12345!` |
+| Operator | `operator@zuru.co.tz` | `Operator12345!` |
+| Traveller | `traveller@zuru.co.tz` | `Traveller12345!` |
+
+### 2. Frontend
+
+```bash
+cd zuru-tanzania-frontend
+cp .env.example .env          # leave VITE_API_URL blank for local dev
+npm ci
+npm run dev                   # http://localhost:5173
 ```
 
-## Integrate with your tools
+In development Vite proxies `/api` and `/uploads` to `http://localhost:4000`. For a production
+build, set `VITE_API_URL` to the deployed API origin (for example `https://api.example.com/api`).
 
-- [ ] [Set up project integrations](http://102.223.8.140:9000/its_george/zuru-tanzania/-/settings/integrations)
+## Configuration
 
-## Collaborate with your team
+Backend secrets and provider credentials live in `zuru-tanzania-backend/.env` (see
+`.env.example` there): database URL, JWT secrets, `PAYMENT_PROVIDER`, webhook secrets, Pesapal /
+Selcom / Daraja credentials, optional OpenAI and Google OAuth settings, SMTP/outbox settings,
+and `PUBLIC_BASE_URL` for absolute upload URLs.
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+The frontend reads public feature flags from `GET /api/config` at startup, so enabling Google
+sign-in, AI, or mock payments is configured on the backend rather than at frontend build time.
 
-## Test and Deploy
+## Checks and CI
 
-Use the built-in continuous integration in GitLab.
+```bash
+# Backend
+cd zuru-tanzania-backend
+npm run lint
+DATABASE_URL=postgres://.../zuru_test npm test   # use a throwaway database
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+# Frontend
+cd zuru-tanzania-frontend
+npm run lint
+npm run build
+```
 
-***
+GitHub Actions (`.github/workflows/ci.yml`) runs three jobs: backend migrations, seed and tests
+against a PostgreSQL 16 service; frontend lint and production build; and a backend Docker build.
 
-# Editing this README
+## API documentation
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+- OpenAPI JSON: `GET /api/openapi.json` when the backend is running, or `zuru-tanzania-backend/docs/openapi.json`
+- Swagger UI: `zuru-tanzania-backend/docs/index.html`
 
-## Suggestions for a good README
+## More documentation
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+- [`zuru-tanzania-backend/README.md`](zuru-tanzania-backend/README.md) — API endpoints, payment flows, deployment
+- [`zuru-tanzania-backend/PROGRESS.md`](zuru-tanzania-backend/PROGRESS.md) — backend status, conventions and known gaps
+- [`zuru-tanzania-frontend/README.md`](zuru-tanzania-frontend/README.md) — frontend setup and runtime configuration
 
-## Name
-Choose a self-explaining name for your project.
+## Production notes
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- Uploads are stored on local disk under `uploads/`; use a persistent volume or move to object storage (S3/R2).
+- Configure real payment credentials and `PUBLIC_BASE_URL`, disable the mock provider, and remove seeded demo accounts.
+- Add SMS transport if needed (email notifications are supported today).
+- Admin CRUD for the newer directories (places, stays, restaurants, hospitals, transport, flights) is not built yet; they are seeded read-only public endpoints.

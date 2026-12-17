@@ -25,6 +25,7 @@ const TYPES = [
   { value: 'historic_site', label: 'Historic sites' },
   { value: 'beach', label: 'Beaches' },
   { value: 'attraction', label: 'Attractions' },
+  { value: 'museum', label: 'Museums' },
 ];
 
 // Tanzania is roughly 1.1–11.7°S, 29.3–40.4°E.

@@ -31,7 +31,7 @@ Assumption made at kickoff: "Zuru Tanzania" = tourism & travel booking (safaris,
 | Real Pesapal refunds | done | `providers/pesapal.js` refund(), `POST /payments/:id/refund` |
 | Postgres full-text search | done | `005_fulltext_search.sql`, tours routes |
 | Structured logging + global rate limiting | done | `src/config/logger.js`, `src/middleware/logging.js` |
-| Docker + docker-compose + CI | done | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` |
+| Docker + docker-compose + CI | done | `Dockerfile`, `docker-compose.yml`, repo-root `.github/workflows/ci.yml` |
 | OpenAPI spec + Swagger UI (covers new modules too) | done | `src/openapi/spec.js`, `docs/openapi.json`, `docs/index.html`, `/api/openapi.json` |
 | Places directory + gallery | done | `src/modules/places`, `009_places.sql`, `012_places_museums.sql`, `014_images_place_owner.sql` |
 | Travel directories + flights + currency (public, read-only) | done | `src/modules/{hotels,restaurants,hospitals,transport,flights,currency}`, `010_cat_attractions.sql` |

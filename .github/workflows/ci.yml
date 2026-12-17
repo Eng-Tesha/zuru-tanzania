@@ -11,8 +11,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  backend:
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: zuru-tanzania-backend
 
     services:
       postgres:
@@ -49,6 +53,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: zuru-tanzania-backend/package-lock.json
 
       - run: npm ci
 
@@ -65,15 +70,41 @@ jobs:
         # The worker is a separate entry point; assert it runs and drains cleanly.
         run: node src/modules/notifications/worker.js --stats
 
-  docker:
+  frontend:
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: zuru-tanzania-frontend
+
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: zuru-tanzania-frontend/package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
       # Build only: catches a broken Dockerfile or a missing COPY before deploy.
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ./zuru-tanzania-backend
           push: false
           tags: zuru-backend:ci
           cache-from: type=gha
