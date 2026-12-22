@@ -5,6 +5,7 @@ const AppError = require('../../utils/AppError');
 const validate = require('../../middleware/validate');
 const { requireAuth, requireRole, optionalAuth } = require('../../middleware/auth');
 const { paginationSchema, toOffset, pageMeta } = require('../../utils/pagination');
+const { uniqueSlug } = require('../../utils/slug');
 
 const listSchema = z.object({
   ...paginationSchema,
@@ -29,8 +30,7 @@ const fmt = (p) => ({
   createdAt: p.created_at,
 });
 
-// Listing: filterable by type + full-text search. Public read only; admin can
-// seed extra rows via the seed entry point.
+// Listing: filterable by type + full-text search. Public read only; staff see drafts.
 router.get('/', optionalAuth, validate({ query: listSchema }), async (req, res) => {
   const { place_type, region, q } = req.query;
   const isStaff = req.user && ['admin', 'operator'].includes(req.user.role);
@@ -116,14 +116,63 @@ router.post('/seed', requireAuth, requireRole('admin'), async (_req, res) => {
     client.release();
   }
 
-  // Rebuild the search vector so `q` works after seeding.
-  await query(
-    `UPDATE places SET search_vector = setweight(to_tsvector('english', COALESCE(name, '')), 'A') ||
-                              setweight(to_tsvector('english', COALESCE(description, '')), 'B')`
-  );
-
   const { rows } = await query('SELECT COUNT(*)::int AS count FROM places');
   res.status(201).json({ data: { ok: true, count: Number(rows[0].count) } });
+});
+
+// ===================== Admin CRUD: Create, Edit, Delete ===================
+
+const adminPlaceSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  place_type: z.enum(['national_park', 'historic_site', 'beach', 'attraction', 'museum']),
+  region: z.string().trim().min(2).max(80),
+  description: z.string().trim().max(4000).optional(),
+});
+const adminPlacePatchSchema = adminPlaceSchema.partial();
+
+const placeFields = [
+  ['name', 'name'], ['place_type', 'place_type'], ['region', 'region'], ['description', 'description'],
+];
+
+router.post('/', requireAuth, requireRole('admin'), validate({ body: adminPlaceSchema }), async (req, res) => {
+  const { name, place_type, region, description } = req.body;
+  const slug = await uniqueSlug(name, async (s) => (await query('SELECT 1 FROM places WHERE slug = $1', [s])).rowCount > 0);
+  const { rows } = await query(
+    `INSERT INTO places (name, slug, place_type, region, description, is_published, created_at, updated_at)
+     VALUES ($1, $2, $3, $4, $5, TRUE, NOW(), NOW())
+     RETURNING *`,
+    [name, slug, place_type, region, description ?? '']
+  );
+  res.status(201).json({ data: { ...fmt(rows[0]), ok: true } });
+});
+
+router.patch('/:idOrSlug', requireAuth, requireRole('admin'), validate({ body: adminPlacePatchSchema }), async (req, res) => {
+  const { idOrSlug } = req.params;
+  const isUuid = /^[0-9a-f-]{36}$/i.test(idOrSlug);
+  const updateFields = [];
+  const params = [];
+  for (const [key, column] of placeFields) {
+    if (req.body[key] !== undefined) {
+      params.push(req.body[key]);
+      updateFields.push(`${column} = $${params.length}`);
+    }
+  }
+  if (!updateFields.length) throw AppError.badRequest('No fields to update');
+  params.push(idOrSlug);
+  const { rows } = await query(
+    `UPDATE places SET ${updateFields.join(', ')}, updated_at = NOW() WHERE ${isUuid ? 'id' : 'slug'} = $${params.length} RETURNING *`,
+    params
+  );
+  if (rows.length === 0) throw AppError.notFound('Place not found');
+  res.json({ data: { ...fmt(rows[0]), ok: true } });
+});
+
+router.delete('/:idOrSlug', requireAuth, requireRole('admin'), async (req, res) => {
+  const { idOrSlug } = req.params;
+  const isUuid = /^[0-9a-f-]{36}$/i.test(idOrSlug);
+  const { rowCount } = await query(`DELETE FROM places WHERE ${isUuid ? 'id' : 'slug'} = $1`, [idOrSlug]);
+  if (rowCount === 0) throw AppError.notFound('Place not found');
+  res.json({ data: { ok: true } });
 });
 
 module.exports = router;

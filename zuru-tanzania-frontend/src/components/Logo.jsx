@@ -18,7 +18,7 @@ export default function Logo({ compact = false }) {
         aria-hidden="true"
         className="shrink-0"
       >
-        <circle cx="26" cy="26" r="25" fill="#008F62" />
+        <circle cx="26" cy="26" r="25" fill="#123B63" />
 
         <path
           d="M12 20H38L20 36H39"
@@ -28,16 +28,16 @@ export default function Logo({ compact = false }) {
           strokeLinejoin="round"
         />
 
-        <circle cx="35" cy="12" r="4" fill="#F4C84A" />
+        <circle cx="35" cy="12" r="4" fill="#E8C99A" />
       </svg>
 
       {/* Horizontal wordmark */}
       {!compact && (
         <span className="flex items-baseline whitespace-nowrap">
-          <span className="text-2xl font-extrabold tracking-tight text-[#172B25]">
+          <span className="text-2xl font-extrabold tracking-tight text-navy">
             Zuru
           </span>
-          <span className="ml-1 text-2xl font-extrabold tracking-tight text-[#008F62]">
+          <span className="ml-1 text-2xl font-extrabold tracking-tight text-teal">
             Tanzania
           </span>
         </span>

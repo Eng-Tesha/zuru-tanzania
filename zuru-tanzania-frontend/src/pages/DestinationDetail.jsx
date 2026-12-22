@@ -82,7 +82,7 @@ export default function DestinationDetail() {
           <EmptyState title={t('destination.empty_title')} hint={t('destination.empty_hint')} />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {tours.map((t) => <TourCard key={t.id} t={t} />)}
+            {tours.map((tour) => <TourCard key={tour.id} tour={tour} />)}
           </div>
         )}
         <Link to="/destinations" className="inline-block mt-8 text-sm font-semibold text-gp hover:underline">← {t('destination.all')}</Link>

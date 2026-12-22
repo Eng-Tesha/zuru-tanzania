@@ -22,6 +22,25 @@ const LangContext = createContext(null);
 
 // Bundled English defaults so the UI renders before/without the API.
 // Keys mirror translation_keys in the backend migrations (008, 011, 013, 015).
+// If a key is missing here and in the API, the last part of the key is shown
+// as readable words (for example home.flights_title -> "Flights title").
+const looksLikeKey = (value) =>
+  typeof value === 'string' && /^[a-z0-9_]+(\.[a-z0-9_]+)+$/i.test(value.trim());
+
+function humanizeKey(key) {
+  const leaf = String(key || '').split('.').pop() || '';
+  const words = leaf.replace(/[_-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
+}
+
+function resolvePhrase(dict, key, fallback) {
+  const value = dict?.[key];
+  if (typeof value === 'string' && value.trim() && !looksLikeKey(value)) return value;
+  if (fallback != null && String(fallback).trim() && !looksLikeKey(fallback)) return fallback;
+  const english = EN_DEFAULTS[key];
+  if (english) return english;
+  return humanizeKey(key) || String(key || '');
+}
 const EN_DEFAULTS = {
   // Navigation
   'menu.destinations': 'Destinations',
@@ -37,6 +56,12 @@ const EN_DEFAULTS = {
   'nav.plan': 'Plan with AI',
   'nav.wallet': 'Wallet',
   'nav.language': 'Language & currency',
+  'nav.main': 'Main navigation',
+  'nav.lang_label': 'Language',
+  'nav.currency_label': 'Currency',
+  'nav.currency_note': 'Prices are shown in Tanzanian Shillings (TZS).',
+  'nav.currency_open': 'Open currency converter',
+  'nav.language_all': 'All language settings',
   'nav.join': 'Join Zuru',
   'nav.signin': 'Sign in',
   'nav.profile': 'Profile',
@@ -93,7 +118,35 @@ const EN_DEFAULTS = {
   'home.tours_sub': 'Safaris, treks and cultural experiences, highest rated first',
   'home.browse_tours': 'Browse all tours →',
   'home.tours_empty': 'No tours published yet.',
+  'home.tours_empty_hint': 'New tours are on the way. Check back soon for safaris and treks.',
   'home.tours_unit': 'tours',
+  'home.tour_one': 'tour',
+  'home.destinations_empty_hint': 'New places are on the way. Browse all destinations in the meantime.',
+  'home.flights_title': 'Flights Across Tanzania',
+  'home.flights_sub': 'Compare fares for routes into, out of and across Tanzania',
+  'home.view_flights': 'View all flights →',
+  'home.flights_empty': 'No flights listed yet',
+  'home.flights_empty_hint': 'New routes and fares are added regularly.',
+  'home.stays_title': 'Stays & Lodges',
+  'home.stays_sub': 'Beach resorts, safari camps and city hotels across Tanzania',
+  'home.view_stays': 'View all stays →',
+  'home.stays_empty': 'No stays listed yet',
+  'home.stays_empty_hint': 'New lodges and hotels are added regularly.',
+  'home.restaurants_title': 'Restaurants & Dining',
+  'home.restaurants_sub': 'Local kitchens, cafés and fine dining across Tanzania',
+  'home.view_restaurants': 'View all restaurants →',
+  'home.restaurants_empty': 'No restaurants listed yet',
+  'home.restaurants_empty_hint': 'New places to eat are added regularly.',
+  'home.open_now': 'Open now',
+  'home.ai_eyebrow': 'Plan with AI',
+  'home.ai_planner_cta': 'Let our AI trip planner build your Tanzania itinerary',
+  'home.ai_planner_desc': 'Tell us your dates, budget and interests. Get a day-by-day plan in seconds.',
+  'home.ai_plan': 'Plan my trip',
+  'home.explore_destination': 'Explore',
+  'home.view_stay': 'View stay',
+  'home.available': 'Available',
+  'home.review_one': 'review',
+  'home.review_many': 'reviews',
   // Destinations
   'destinations.title': 'Destinations',
   'destinations.subtitle': 'Parks, beaches, mountains and heritage cities across Tanzania.',
@@ -367,6 +420,31 @@ const EN_DEFAULTS = {
   'hotels.empty_for': "No stays found for",
   'hotels.per_night': "/ night",
   'hotels.price_on_request': "Price on request",
+  // Stay detail page
+  'stay.all_stays': "All stays",
+  'stay.breadcrumb': "Breadcrumb",
+  'stay.about': "About this stay",
+  'stay.amenities': "Amenities",
+  'stay.highlights': "Highlights",
+  'stay.details': "Stay details",
+  'stay.location': "Location",
+  'stay.category': "Category",
+  'stay.star_rating': "Star rating",
+  'stay.check_in': "Check-in",
+  'stay.check_out': "Check-out",
+  'stay.max_guests': "Max guests",
+  'stay.guests': "guests",
+  'stay.price_per_night': "Price per night",
+  'stay.availability': "Availability",
+  'stay.available': "Available",
+  'stay.unavailable': "Currently unavailable",
+  'stay.booking': "Booking",
+  'stay.booking_note': "Online booking for stays is not available yet. You can book tours and experiences across Tanzania now.",
+  'stay.browse_tours': "Browse tours",
+  'stay.browse_destinations': "Explore destinations",
+  'stay.explore_area': "Explore the area",
+  'stay.not_found': "Stay not found",
+  'stay.load_error': "Could not load this stay",
   'restaurants.title': "Restaurants & Dining",
   'restaurants.subtitle': "Find local kitchens, cafés and fine dining across Tanzania.",
   'restaurants.search_placeholder': "Search restaurants, cuisine or city…",
@@ -663,14 +741,10 @@ export function LanguageProvider({ children }) {
     }
   }, []);
 
-  // Translator: falls back to English default, then to the key itself.
+  // Translator: API value, then English default, then readable words.
+  // Raw keys are never shown to customers.
   const t = useCallback(
-    (key, fallback) => {
-      const v = dict[key];
-      if (v) return v;
-      if (fallback != null) return fallback;
-      return EN_DEFAULTS[key] || key;
-    },
+    (key, fallback) => resolvePhrase(dict, key, fallback),
     [dict]
   );
 
@@ -687,7 +761,7 @@ export function useLanguage() {
   const ctx = useContext(LangContext);
   if (!ctx) {
     // Safe default for components rendered outside the provider (tests, portal stubs).
-    return { locale: 'en', setLocale: () => {}, t: (k, fb) => EN_DEFAULTS[k] ?? fb ?? k, loaded: false, supported: SUPPORTED };
+    return { locale: 'en', setLocale: () => {}, t: (k, fb) => resolvePhrase(EN_DEFAULTS, k, fb), loaded: false, supported: SUPPORTED };
   }
   return ctx;
 }

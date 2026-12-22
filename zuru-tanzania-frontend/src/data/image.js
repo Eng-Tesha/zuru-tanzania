@@ -37,3 +37,54 @@ export function placeImage(item, width = 800) {
   const hit = SLUG_KEYWORDS.find(([word]) => slug.includes(word));
   return photoUrl(hit ? hit[1] : 'fallback', width);
 }
+
+// Destination photos in public/photos have smaller WebP copies in
+// public/photos/cards (480px and 960px wide) for card layouts.
+// Regenerate them when you add or replace a destination photo.
+const CARD_PHOTOS = new Set([
+  'amboni-caves',
+  'bagamoyo',
+  'coco-beach',
+  'history-of-zanzibar-museum',
+  'kendwa-beach',
+  'kilwa-kisiwani',
+  'mount-kilimanjaro',
+  'national-museum-of-tanzania',
+  'ngorongoro-crater',
+  'nungwi-beach',
+  'olduvai-gorge',
+  'paje-beach',
+  'selous-nyerere-national-park',
+  'serengeti-national-park',
+  'stone-town-old-town',
+  'tarangire-national-park',
+  'village-museum',
+]);
+
+// Returns responsive sources for a card photo. The URL always belongs to the
+// same record. If the URL is not a known local photo or an Unsplash photo, the
+// original URL is returned unchanged.
+//   { src, srcSet?, webpSrcSet? }
+export function cardPhotoSources(src, width = 800) {
+  if (!src) return null;
+
+  const local = /^\/photos\/([^/]+)\.(?:jpe?g|png)$/i.exec(src);
+  if (local && CARD_PHOTOS.has(local[1])) {
+    const stem = local[1];
+    return {
+      src,
+      webpSrcSet: `/photos/cards/${stem}-480.webp 480w, /photos/cards/${stem}-960.webp 960w`,
+    };
+  }
+
+  if (src.startsWith('https://images.unsplash.com/') && /[?&]w=\d+/.test(src)) {
+    const setWidth = (w) => src.replace(/([?&])w=\d+/, `$1w=${w}`);
+    const widths = [...new Set([480, width, 1200])].sort((a, b) => a - b);
+    return {
+      src: setWidth(width),
+      srcSet: widths.map((w) => `${setWidth(w)} ${w}w`).join(', '),
+    };
+  }
+
+  return { src };
+}

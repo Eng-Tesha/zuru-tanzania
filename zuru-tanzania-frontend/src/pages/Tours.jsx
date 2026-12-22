@@ -78,7 +78,7 @@ export default function Tours() {
       ) : (
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {tours.map((t) => <TourCard key={t.id} t={t} />)}
+            {tours.map((tour) => <TourCard key={tour.id} tour={tour} />)}
           </div>
           {meta && meta.totalPages > 1 && (
             <div className="flex items-center justify-center gap-3 mt-10">

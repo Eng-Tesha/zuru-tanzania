@@ -40,6 +40,7 @@ import Translations from './pages/Translations.jsx';
 // Travel-directory pages: flights, stays, dining, health, transport and money.
 import Flights from './pages/Flights.jsx';
 import Hotels from './pages/Hotels.jsx';
+import HotelDetail from './pages/HotelDetail.jsx';
 import Restaurants from './pages/Restaurants.jsx';
 import Hospitals from './pages/Hospitals.jsx';
 import Transport from './pages/Transport.jsx';
@@ -50,7 +51,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 pt-16">
+      <main className="w-full flex-1 pt-[72px] mx-auto max-w-page px-5 md:px-8">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/destinations" element={<Destinations />} />
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/tours/:slug" element={<TourDetail />} />
           <Route path="/flights" element={<Flights />} />
           <Route path="/stays" element={<Hotels />} />
+          <Route path="/stays/:slug" element={<HotelDetail />} />
           <Route path="/restaurants" element={<Restaurants />} />
           <Route path="/hospitals" element={<Hospitals />} />
           <Route path="/transport" element={<Transport />} />

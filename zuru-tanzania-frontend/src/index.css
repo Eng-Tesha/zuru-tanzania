@@ -1,30 +1,121 @@
-@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --color-navy: 18 59 99;
+    --color-navy-dark: 12 42 71;
+    --color-teal: 50 127 123;
+    --color-teal-dark: 39 102 99;
+    --color-sand: 232 201 154;
+    --color-sand-dark: 201 164 110;
+    --color-ivory: 250 248 243;
+    --color-charcoal: 38 50 56;
+    --color-muted: 91 107 115;
+    --color-line: 228 221 208;
+  }
+
   html {
     scroll-behavior: smooth;
   }
 
   body {
-    @apply font-ui bg-white text-ink antialiased;
-    font-family: 'Montserrat', sans-serif;
+    @apply bg-ivory font-sans text-charcoal antialiased;
+    line-height: 1.65;
   }
 
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-heading;
+  }
 
   button,
   input,
   textarea,
   select {
-    font-family: 'Montserrat', sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
   }
 
   :focus-visible {
-    outline: 2px solid #008F62;
+    outline: 2px solid rgb(var(--color-teal));
     outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Layout helpers */
+  .container-page {
+    @apply mx-auto w-full max-w-page px-5 md:px-8;
+  }
+
+  .section {
+    @apply py-section-sm md:py-section;
+  }
+
+  .eyebrow {
+    @apply text-label font-semibold uppercase tracking-[0.12em] text-teal;
+  }
+
+  /* Buttons — pill shape, 200ms transitions, clear hover and focus states */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-btn px-5 py-3 text-sm font-semibold tracking-wide transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-sm {
+    @apply px-4 py-2 text-xs;
+  }
+
+  .btn-lg {
+    @apply px-7 py-3.5 text-base;
+  }
+
+  .btn-primary {
+    @apply bg-navy text-white shadow-soft hover:bg-navy-dark hover:shadow-card active:translate-y-px;
+  }
+
+  .btn-secondary {
+    @apply bg-teal text-white shadow-soft hover:bg-teal-dark hover:shadow-card active:translate-y-px;
+  }
+
+  .btn-outline {
+    @apply border border-navy bg-transparent text-navy hover:bg-navy hover:text-white active:translate-y-px;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-navy hover:bg-navy/5;
+  }
+
+  .btn-sand {
+    @apply bg-sand text-charcoal hover:bg-sand-dark active:translate-y-px;
+  }
+
+  /* Forms */
+  .label {
+    @apply mb-1.5 block text-label font-semibold uppercase text-muted;
+  }
+
+  .input {
+    @apply w-full rounded-input border border-line bg-white px-4 py-3 text-sm text-charcoal outline-none transition-all duration-200 placeholder:text-muted/60 hover:border-sand-dark focus:border-teal focus:ring-2 focus:ring-teal/20;
+  }
+
+  .input-error {
+    @apply border-red-400 hover:border-red-400 focus:border-red-500 focus:ring-red-500/20;
+  }
+
+  .field-error {
+    @apply mt-1 block text-xs font-medium text-red-600;
+  }
+
+  /* Cards */
+  .card {
+    @apply rounded-card border border-line bg-white shadow-soft transition-shadow duration-200;
+  }
+
+  .card-hover {
+    @apply hover:-translate-y-0.5 hover:shadow-card-hover;
   }
 }
 
@@ -61,6 +152,6 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #E0DCD3;
+  background: rgb(var(--color-line));
   border-radius: 3px;
 }

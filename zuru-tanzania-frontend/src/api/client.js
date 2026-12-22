@@ -225,6 +225,11 @@ export const admin = {
   payments: (params, token) => api.get('/admin/payments', { params }, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
   updateUser: (id, payload, token) => api.patch(`/admin/users/${id}`, payload, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
   expireBookings: (token) => api.post('/admin/maintenance/expire-bookings', {}, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+  flights: (token) => api.get('/admin/flights', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  hotels: (token) => api.get('/admin/hotels', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  restaurants: (token) => api.get('/admin/restaurants', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  hospitals: (token) => api.get('/admin/hospitals', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  transport: (token) => api.get('/admin/transport', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
 };
 
 export const chat = {

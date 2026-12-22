@@ -14,13 +14,16 @@ export default function Destinations() {
   const [debouncedQ, setDebouncedQ] = useState('');
 
   // Debounce the search box so typing does not fire a request per keystroke.
+  // Skip the first run so the mount fetch is not reset to null.
   useEffect(() => {
-    const t = setTimeout(() => {
-      setDebouncedQ(q.trim());
+    const next = q.trim();
+    if (next === debouncedQ) return undefined;
+    const timer = setTimeout(() => {
+      setDebouncedQ(next);
       setDestinations(null);
     }, 300);
-    return () => clearTimeout(t);
-  }, [q]);
+    return () => clearTimeout(timer);
+  }, [q, debouncedQ]);
 
   useEffect(() => {
     let alive = true;
@@ -78,7 +81,7 @@ export default function Destinations() {
       ) : destinations.length === 0 ? (
         <EmptyState title={t('destinations.empty_title')} hint={t('destinations.empty_hint')} />
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mt-8">
           {destinations.map((d) => (
             <DestCard key={d.id} d={d} />
           ))}
