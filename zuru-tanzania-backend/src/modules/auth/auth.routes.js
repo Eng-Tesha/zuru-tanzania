@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
@@ -66,7 +67,7 @@ router.post('/register', authLimiter, validate({ body: registerSchema }), async 
   // Public registration always creates a regular user; roles are granted by admins.
   const { rows } = await query(
     `INSERT INTO users (name, email, phone, password_hash) VALUES ($1,$2,$3,$4)
-     RETURNING id, name, email, phone, role, avatar_url, email_verified_at`,
+     RETURNING id, name, email, phone, role, avatar_url, email_verified_at, is_active`,
     [name, email, phone || null, hash]
   );
   const user = rows[0];
@@ -82,6 +83,54 @@ router.post('/login', authLimiter, validate({ body: loginSchema }), async (req, 
   const user = rows[0];
   const ok = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
   if (!user || !ok) throw AppError.unauthorized('Invalid email or password');
+  if (!user.is_active) throw AppError.forbidden('Account is deactivated');
+  res.json({ user: publicUser(user), ...(await tokenPair(user)) });
+});
+
+router.post('/google', authLimiter, validate({
+  body: z.object({ credential: z.string().min(20) }),
+}), async (req, res) => {
+  if (!env.google.clientId) throw AppError.badRequest('Google sign-in is not configured');
+  const verificationUrl = `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(req.body.credential)}`;
+  let verified;
+  try {
+    const response = await fetch(verificationUrl);
+    if (!response.ok) throw new Error('Google rejected the credential');
+    verified = await response.json();
+  } catch {
+    throw AppError.unauthorized('Google credential could not be verified');
+  }
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (
+    verified.aud !== env.google.clientId ||
+    verified.azp && verified.azp !== env.google.clientId ||
+    verified.iss !== 'accounts.google.com' && verified.iss !== 'https://accounts.google.com' ||
+    !verified.email ||
+    Number(verified.exp) <= nowSeconds
+  ) {
+    throw AppError.unauthorized('Google credential is invalid for this application');
+  }
+  if (verified.email_verified !== 'true' && verified.email_verified !== true) {
+    throw AppError.unauthorized('Google email is not verified');
+  }
+  const email = String(verified.email).trim().toLowerCase();
+  let { rows } = await query(
+    `SELECT id, name, email, phone, role, avatar_url, email_verified_at, is_active
+     FROM users WHERE email = $1`,
+    [email]
+  );
+  let user = rows[0];
+  if (!user) {
+    const randomPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+    const insert = await query(
+      `INSERT INTO users (name, email, phone, password_hash, avatar_url, email_verified_at)
+       VALUES ($1,$2,NULL,$3,$4,now())
+       ON CONFLICT (email) DO UPDATE SET email_verified_at = COALESCE(users.email_verified_at, now()), updated_at = now()
+       RETURNING id, name, email, phone, role, avatar_url, email_verified_at, is_active`,
+      [String(verified.name || 'Google User').trim().slice(0, 100), email, randomPassword, verified.picture || null]
+    );
+    user = insert.rows[0];
+  }
   if (!user.is_active) throw AppError.forbidden('Account is deactivated');
   res.json({ user: publicUser(user), ...(await tokenPair(user)) });
 });

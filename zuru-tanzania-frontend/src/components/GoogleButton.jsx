@@ -6,6 +6,7 @@ export default function GoogleButton({ onCredential, text = 'signin_with' }) {
   handler.current = onCredential;
 
   useEffect(() => {
+    if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) return undefined;
     let timer;
     const init = () => {
       if (!window.google || !box.current) return false;
@@ -23,6 +24,14 @@ export default function GoogleButton({ onCredential, text = 'signin_with' }) {
     }
     return () => clearInterval(timer);
   }, [text]);
+
+  if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) {
+    return (
+      <button type="button" disabled className="w-full cursor-not-allowed rounded-lg border border-line bg-white px-4 py-2.5 text-sm font-semibold text-muted opacity-70">
+        Google sign-in unavailable
+      </button>
+    );
+  }
 
   return <div ref={box} className="flex justify-center" />;
 }

@@ -57,8 +57,16 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential) => {
+    if (!credential) throw new Error('Google sign-in did not return a credential');
+    const { data } = await api.post('/auth/google', { credential });
+    setSession(data);
+    setUser(data.user);
+    return data.user;
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, ready, login, register, logout, refreshMe, setUser }}>
+    <AuthContext.Provider value={{ user, ready, login, register, loginWithGoogle, logout, refreshMe, setUser }}>
       {children}
     </AuthContext.Provider>
   );

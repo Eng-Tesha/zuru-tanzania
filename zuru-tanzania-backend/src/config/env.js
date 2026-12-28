@@ -67,6 +67,9 @@ const env = {
     temperature: Number(process.env.AI_TEMPERATURE || 0.7),
     systemPrompt: process.env.AI_SYSTEM_PROMPT || '',
   },
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '',
+  },
 };
 
 if (isProd && (env.jwt.accessSecret.length < 32 || env.jwt.refreshSecret.length < 32)) {
