@@ -513,4 +513,88 @@ test('restaurant reservations and wishlists require authentication and work for 
   const list = await call('GET', '/api/wishlists', { token: state.token });
   assert.equal(list.status, 200);
   assert.ok(list.body.data.some((item) => item.itemId === wishlist.body.data.itemId));
+
+  // Cancel restaurant reservation
+  const cancelledRest = await call('POST', `/api/restaurants/reservations/${reservation.body.data.id}/cancel`, {
+    token: state.token,
+  });
+  assert.equal(cancelledRest.status, 200);
+  assert.equal(cancelledRest.body.data.status, 'cancelled');
+
+  // Remove wishlist item by type + itemId
+  const delWish = await call('DELETE', `/api/wishlists/item/stay/${wishlist.body.data.itemId}`, {
+    token: state.token,
+  });
+  assert.equal(delWish.status, 204);
+  const afterDel = await call('GET', '/api/wishlists', { token: state.token });
+  assert.equal(afterDel.body.data.some((item) => item.itemId === wishlist.body.data.itemId), false);
+});
+
+test('restaurant dietary filter is case-insensitive and matches array entries', async () => {
+  const res = await call('GET', '/api/restaurants?dietary=vegetarian');
+  assert.equal(res.status, 200);
+  assert.ok(res.body.data.length >= 1, 'Expected at least one vegetarian restaurant');
+  for (const r of res.body.data) {
+    assert.ok((r.dietary || []).some((tag) => tag.toLowerCase().includes('vegetarian')));
+  }
+});
+
+test('stay reservation cancellation frees status cleanly', async () => {
+  const mine = await call('GET', '/api/hotels/reservations/mine', { token: state.token });
+  assert.equal(mine.status, 200);
+  const open = mine.body.data.find((r) => r.status !== 'cancelled');
+  assert.ok(open, 'Expected an active stay reservation');
+  const cancelRes = await call('POST', `/api/hotels/reservations/${open.id}/cancel`, {
+    token: state.token,
+  });
+  assert.equal(cancelRes.status, 200);
+  assert.equal(cancelRes.body.data.status, 'cancelled');
+});
+
+test('admin directory CRUD works for places and hotels and rejects non-admins', async () => {
+  const adminToken = (await login('admin@zuru.co.tz', 'Admin12345!')).accessToken;
+  const suffix = uniq();
+
+  // Non-admin forbidden
+  const forbidPlace = await call('POST', '/api/places', {
+    token: state.token,
+    body: { name: `Forbidden ${suffix}`, place_type: 'attraction', region: 'Arusha' },
+  });
+  assert.equal(forbidPlace.status, 403);
+
+  // Places CRUD
+  const createdPlace = await call('POST', '/api/places', {
+    token: adminToken,
+    body: { name: `Test Place ${suffix}`, place_type: 'attraction', region: 'Arusha', description: 'Smoke test' },
+  });
+  assert.equal(createdPlace.status, 201);
+  const placeId = createdPlace.body.data.id;
+
+  const updatedPlace = await call('PATCH', `/api/places/${placeId}`, {
+    token: adminToken,
+    body: { description: 'Updated smoke test' },
+  });
+  assert.equal(updatedPlace.status, 200);
+  assert.equal(updatedPlace.body.data.description, 'Updated smoke test');
+
+  const deletedPlace = await call('DELETE', `/api/places/${placeId}`, { token: adminToken });
+  assert.equal(deletedPlace.status, 200);
+
+  // Hotels CRUD
+  const createdHotel = await call('POST', '/api/hotels', {
+    token: adminToken,
+    body: { name: `Test Lodge ${suffix}`, category: 'lodge', city: 'Arusha', stars: 4, pricePerNightTzs: 250000 },
+  });
+  assert.equal(createdHotel.status, 201);
+  const hotelId = createdHotel.body.data.id;
+
+  const updatedHotel = await call('PATCH', `/api/hotels/${hotelId}`, {
+    token: adminToken,
+    body: { stars: 5 },
+  });
+  assert.equal(updatedHotel.status, 200);
+  assert.equal(updatedHotel.body.data.stars, 5);
+
+  const deletedHotel = await call('DELETE', `/api/hotels/${hotelId}`, { token: adminToken });
+  assert.equal(deletedHotel.status, 200);
 });
