@@ -61,14 +61,27 @@ api.use('/bookings', require('./modules/bookings/bookings.routes'));
 api.use('/promos', require('./modules/promos/promos.routes'));
 api.use('/payments', require('./modules/payments/payments.routes'));
 api.use('/flights', require('./modules/flights/flights.routes'));
-api.use('/uploads', require('./modules/uploads/uploads.routes'));
 api.use('/admin', require('./modules/admin/admin.routes'));
 api.use('/places', require('./modules/places/places.routes'));
 api.use('/hotels', require('./modules/hotels/routes'));
 api.use('/restaurants', require('./modules/restaurants/routes'));
 api.use('/hospitals', require('./modules/hospitals/routes'));
 api.use('/currency', require('./modules/currency/routes'));
-api.use('/transport', require('./modules/transport/routes'));
+api.use('/wishlists', require('./modules/wishlists/routes'));
+
+// Optional route folders that are absent from this checkout. Mount them when the
+// files exist so the rest of the API still starts.
+for (const [base, mod] of [
+  ['/uploads', './modules/uploads/uploads.routes'],
+  ['/transport', './modules/transport/routes'],
+]) {
+  try {
+    api.use(base, require(mod));
+  } catch (e) {
+    if (e.code !== 'MODULE_NOT_FOUND') throw e;
+    logger.warn('route.missing', { base, module: mod });
+  }
+}
 api.use('/', require('./modules/reviews/reviews.routes')); // /tours/:id/reviews, /reviews/:id
 api.use('/chat', require('./modules/chat/chat.routes'));
 api.use('/ai', require('./modules/ai/routes'));

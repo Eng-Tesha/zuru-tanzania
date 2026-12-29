@@ -22,6 +22,10 @@ router.get('/', (_req, res) => {
         enabled: Boolean(env.google.clientId),
         clientId: env.google.clientId || '',
       },
+      flights: {
+        provider: env.flights.amadeus.configured ? 'amadeus' : 'catalog',
+        liveSearchEnabled: env.flights.amadeus.configured,
+      },
       uploads: {
         maxMb: env.upload.maxMb,
         publicBaseUrl: env.upload.publicBaseUrl,
