@@ -36,6 +36,9 @@ const login = async (email, password) => (await call('POST', '/api/auth/login', 
 test.before(async () => {
   await new Promise((r) => { server = app.listen(0, () => r()); });
   base = `http://127.0.0.1:${server.address().port}`;
+  await pool.query('DELETE FROM wishlists');
+  await pool.query('DELETE FROM restaurant_reservations');
+  await pool.query('DELETE FROM accommodation_reservations');
   await pool.query('DELETE FROM notifications');
   await pool.query('DELETE FROM payments');
   await pool.query('DELETE FROM booking_travellers');
@@ -73,6 +76,12 @@ test('register validates input and normalises phone', async () => {
 
   const dup = await call('POST', '/api/auth/register', { body: { name: 'Dup', email, password: 'Password123!' } });
   assert.equal(dup.status, 409);
+});
+
+test('Google sign-in validates ID credential input', async () => {
+  const response = await call('POST', '/api/auth/google', { body: { credential: 'invalid' } });
+  assert.equal(response.status, 400);
+  assert.equal(response.body.error.code, 'BAD_REQUEST');
 });
 
 test('login, refresh rotation, logout', async () => {
@@ -444,4 +453,148 @@ test('FTS search: "Serengeti" matches the Serengeti tour', async () => {
   const typo = await call('GET', '/api/tours?q=Ngorongoro');
   assert.ok(typo.body.data.length >= 1);
   assert.ok(typo.body.data.some((t) => t.title.toLowerCase().includes('ngorongoro')));
+});
+
+test('stay reservations prevent overlapping room capacity from being oversold', async () => {
+  const stays = await call('GET', '/api/hotels?limit=1');
+  assert.equal(stays.status, 200);
+  assert.ok(stays.body.data.length >= 1);
+  const stay = stays.body.data[0];
+  const rooms = await call('GET', `/api/hotels/${stay.slug}/rooms`);
+  assert.equal(rooms.status, 200);
+  assert.ok(rooms.body.data.length >= 1);
+  const room = rooms.body.data[0];
+
+  const checkIn = '2030-01-10';
+  const checkOut = '2030-01-12';
+  const first = await call('POST', '/api/hotels/reservations', {
+    token: state.token,
+    body: { roomId: room.id, checkIn, checkOut, guests: 2, units: 2 },
+  });
+  assert.equal(first.status, 201);
+
+  const overlap = await call('POST', '/api/hotels/reservations', {
+    token: state.token,
+    body: { roomId: room.id, checkIn: '2030-01-11', checkOut: '2030-01-13', guests: 2, units: 2 },
+  });
+  assert.equal(overlap.status, 409);
+
+  const mine = await call('GET', '/api/hotels/reservations/mine', { token: state.token });
+  assert.equal(mine.status, 200);
+  assert.ok(mine.body.data.some((r) => r.id === first.body.data.id));
+});
+
+test('restaurant reservations and wishlists require authentication and work for users', async () => {
+  const restaurants = await call('GET', '/api/restaurants?limit=1');
+  assert.equal(restaurants.status, 200);
+  assert.ok(restaurants.body.data.length >= 1);
+  const restaurant = restaurants.body.data[0];
+
+  const noAuth = await call('POST', `/api/restaurants/${restaurant.slug}/reservations`, {
+    body: { reservationDate: '2030-02-10', reservationTime: '19:30', guests: 4 },
+  });
+  assert.equal(noAuth.status, 401);
+
+  const reservation = await call('POST', `/api/restaurants/${restaurant.slug}/reservations`, {
+    token: state.token,
+    body: { reservationDate: '2030-02-10', reservationTime: '19:30', guests: 4, specialRequests: 'Window table' },
+  });
+  assert.equal(reservation.status, 201);
+
+  const mine = await call('GET', '/api/restaurants/reservations/mine', { token: state.token });
+  assert.equal(mine.status, 200);
+  assert.ok(mine.body.data.some((r) => r.id === reservation.body.data.id));
+
+  const wishlist = await call('POST', '/api/wishlists', {
+    token: state.token,
+    body: { itemType: 'stay', itemId: (await call('GET', '/api/hotels?limit=1')).body.data[0].id },
+  });
+  assert.equal(wishlist.status, 201);
+  const list = await call('GET', '/api/wishlists', { token: state.token });
+  assert.equal(list.status, 200);
+  assert.ok(list.body.data.some((item) => item.itemId === wishlist.body.data.itemId));
+
+  // Cancel restaurant reservation
+  const cancelledRest = await call('POST', `/api/restaurants/reservations/${reservation.body.data.id}/cancel`, {
+    token: state.token,
+  });
+  assert.equal(cancelledRest.status, 200);
+  assert.equal(cancelledRest.body.data.status, 'cancelled');
+
+  // Remove wishlist item by type + itemId
+  const delWish = await call('DELETE', `/api/wishlists/item/stay/${wishlist.body.data.itemId}`, {
+    token: state.token,
+  });
+  assert.equal(delWish.status, 204);
+  const afterDel = await call('GET', '/api/wishlists', { token: state.token });
+  assert.equal(afterDel.body.data.some((item) => item.itemId === wishlist.body.data.itemId), false);
+});
+
+test('restaurant dietary filter is case-insensitive and matches array entries', async () => {
+  const res = await call('GET', '/api/restaurants?dietary=vegetarian');
+  assert.equal(res.status, 200);
+  assert.ok(res.body.data.length >= 1, 'Expected at least one vegetarian restaurant');
+  for (const r of res.body.data) {
+    assert.ok((r.dietary || []).some((tag) => tag.toLowerCase().includes('vegetarian')));
+  }
+});
+
+test('stay reservation cancellation frees status cleanly', async () => {
+  const mine = await call('GET', '/api/hotels/reservations/mine', { token: state.token });
+  assert.equal(mine.status, 200);
+  const open = mine.body.data.find((r) => r.status !== 'cancelled');
+  assert.ok(open, 'Expected an active stay reservation');
+  const cancelRes = await call('POST', `/api/hotels/reservations/${open.id}/cancel`, {
+    token: state.token,
+  });
+  assert.equal(cancelRes.status, 200);
+  assert.equal(cancelRes.body.data.status, 'cancelled');
+});
+
+test('admin directory CRUD works for places and hotels and rejects non-admins', async () => {
+  const adminToken = (await login('admin@zuru.co.tz', 'Admin12345!')).accessToken;
+  const suffix = uniq();
+
+  // Non-admin forbidden
+  const forbidPlace = await call('POST', '/api/places', {
+    token: state.token,
+    body: { name: `Forbidden ${suffix}`, place_type: 'attraction', region: 'Arusha' },
+  });
+  assert.equal(forbidPlace.status, 403);
+
+  // Places CRUD
+  const createdPlace = await call('POST', '/api/places', {
+    token: adminToken,
+    body: { name: `Test Place ${suffix}`, place_type: 'attraction', region: 'Arusha', description: 'Smoke test' },
+  });
+  assert.equal(createdPlace.status, 201);
+  const placeId = createdPlace.body.data.id;
+
+  const updatedPlace = await call('PATCH', `/api/places/${placeId}`, {
+    token: adminToken,
+    body: { description: 'Updated smoke test' },
+  });
+  assert.equal(updatedPlace.status, 200);
+  assert.equal(updatedPlace.body.data.description, 'Updated smoke test');
+
+  const deletedPlace = await call('DELETE', `/api/places/${placeId}`, { token: adminToken });
+  assert.equal(deletedPlace.status, 200);
+
+  // Hotels CRUD
+  const createdHotel = await call('POST', '/api/hotels', {
+    token: adminToken,
+    body: { name: `Test Lodge ${suffix}`, category: 'lodge', city: 'Arusha', stars: 4, pricePerNightTzs: 250000 },
+  });
+  assert.equal(createdHotel.status, 201);
+  const hotelId = createdHotel.body.data.id;
+
+  const updatedHotel = await call('PATCH', `/api/hotels/${hotelId}`, {
+    token: adminToken,
+    body: { stars: 5 },
+  });
+  assert.equal(updatedHotel.status, 200);
+  assert.equal(updatedHotel.body.data.stars, 5);
+
+  const deletedHotel = await call('DELETE', `/api/hotels/${hotelId}`, { token: adminToken });
+  assert.equal(deletedHotel.status, 200);
 });

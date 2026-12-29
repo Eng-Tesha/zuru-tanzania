@@ -4,6 +4,7 @@ import api, { apiErrorMessage } from '../api/client';
 import { useAuth } from '../context/AuthContext.jsx';
 import { tzs, dateShort, cap } from '../lib/format';
 import { Button, Select, Badge, PageLoader, EmptyState, Alert } from '../components/ui.jsx';
+import WishlistButton from '../components/WishlistButton.jsx';
 import { useLanguage } from '../lib/i18n.jsx';
 
 function ReviewForm({ tourId, onPosted }) {
@@ -102,12 +103,17 @@ export default function TourDetail() {
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-14">
-          <div className="flex gap-2 mb-2">
-            <Badge tone="gold">{cap(tour.category)}</Badge>
-            <Badge>{cap(tour.difficulty)}</Badge>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="flex gap-2 mb-2">
+                <Badge tone="gold">{cap(tour.category)}</Badge>
+                <Badge>{cap(tour.difficulty)}</Badge>
+              </div>
+              <h1 className="font-display text-white font-bold text-3xl md:text-5xl mb-1">{tour.title}</h1>
+              <Link to={`/destinations/${tour.destination.slug}`} className="text-white/70 text-sm hover:text-white">📍 {tour.destination.name}</Link>
+            </div>
+            <WishlistButton itemType="tour" itemId={tour.id} />
           </div>
-          <h1 className="font-display text-white font-bold text-3xl md:text-5xl mb-1">{tour.title}</h1>
-          <Link to={`/destinations/${tour.destination.slug}`} className="text-white/70 text-sm hover:text-white">📍 {tour.destination.name}</Link>
         </div>
       </div>
 

@@ -113,7 +113,7 @@ export default function ChatBot() {
             </svg>
           </div>
           <div>
-            <h3 className="font-display font-medium text-base">Zuru Assistant</h3>
+            <h3 className="font-display font-semibold text-base">Zuru Assistant</h3>
             <p className="text-xs text-white/70">AI travel planner</p>
           </div>
         </div>

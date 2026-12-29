@@ -90,7 +90,11 @@
     },
     {
       "name": "AI",
-      "description": "Trip planner, translations and preferences"
+      "description": "Trip planner, translations, safety and languages"
+    },
+    {
+      "name": "Wishlists",
+      "description": "Saved travel items"
     }
   ],
   "components": {
@@ -1504,6 +1508,616 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/hotels": {
+      "get": {
+        "tags": [
+          "Stays"
+        ],
+        "security": [],
+        "summary": "Search accommodation (hotels, lodges, resorts, ...)",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "placeSlug",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hotel",
+                "lodge",
+                "resort",
+                "apartment",
+                "villa",
+                "guesthouse",
+                "bnb",
+                "hostel",
+                "campsite",
+                "homestay"
+              ]
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "stars",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List"
+          }
+        }
+      }
+    },
+    "/api/hotels/{idOrSlug}": {
+      "get": {
+        "tags": [
+          "Stays"
+        ],
+        "security": [],
+        "summary": "Accommodation detail",
+        "parameters": [
+          {
+            "name": "idOrSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stay detail"
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hotels/{idOrSlug}/rooms": {
+      "get": {
+        "tags": [
+          "Stays"
+        ],
+        "security": [],
+        "summary": "Available room types",
+        "parameters": [
+          {
+            "name": "idOrSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Room inventory"
+          }
+        }
+      }
+    },
+    "/api/hotels/reservations": {
+      "post": {
+        "tags": [
+          "Stays"
+        ],
+        "summary": "Create an overlap-safe stay reservation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "roomId",
+                  "checkIn",
+                  "checkOut",
+                  "guests"
+                ],
+                "properties": {
+                  "roomId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "checkIn": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "checkOut": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "guests": {
+                    "type": "integer"
+                  },
+                  "units": {
+                    "type": "integer",
+                    "default": 1
+                  },
+                  "notes": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reservation created"
+          },
+          "409": {
+            "description": "Not enough inventory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/hotels/reservations/mine": {
+      "get": {
+        "tags": [
+          "Stays"
+        ],
+        "summary": "The caller's stay reservations",
+        "responses": {
+          "200": {
+            "description": "Reservation list"
+          }
+        }
+      }
+    },
+    "/api/flights": {
+      "get": {
+        "tags": [
+          "Flights"
+        ],
+        "security": [],
+        "summary": "Search flight offers",
+        "description": "With Amadeus configured, searches that include origin, destination, and departureDate use live offers and require three-letter IATA airport codes. Offers are search-only and cannot be booked through this API.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "DAR"
+            }
+          },
+          {
+            "name": "destination",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "ZNZ"
+            }
+          },
+          {
+            "name": "departureDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "cabin",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "economy",
+                "business",
+                "first"
+              ]
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Flight offer list with pagination metadata and source"
+          },
+          "400": {
+            "description": "Invalid IATA airport codes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Flight provider request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Live flight search is not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/restaurants": {
+      "get": {
+        "tags": [
+          "Restaurants"
+        ],
+        "security": [],
+        "summary": "Search restaurants",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "city",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cuisine",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dietary",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "minLevel",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "maxLevel",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List"
+          }
+        }
+      }
+    },
+    "/api/restaurants/{idOrSlug}/reservations": {
+      "post": {
+        "tags": [
+          "Restaurants"
+        ],
+        "summary": "Create a table reservation",
+        "parameters": [
+          {
+            "name": "idOrSlug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reservationDate",
+                  "reservationTime",
+                  "guests"
+                ],
+                "properties": {
+                  "reservationDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "reservationTime": {
+                    "type": "string"
+                  },
+                  "guests": {
+                    "type": "integer"
+                  },
+                  "specialRequests": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reservation created"
+          }
+        }
+      }
+    },
+    "/api/restaurants/reservations/mine": {
+      "get": {
+        "tags": [
+          "Restaurants"
+        ],
+        "summary": "The caller's restaurant reservations",
+        "responses": {
+          "200": {
+            "description": "Reservation list"
+          }
+        }
+      }
+    },
+    "/api/wishlists": {
+      "get": {
+        "tags": [
+          "Wishlists"
+        ],
+        "summary": "Saved travel items",
+        "responses": {
+          "200": {
+            "description": "Wishlist list"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Wishlists"
+        ],
+        "summary": "Save an item",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "itemType",
+                  "itemId"
+                ],
+                "properties": {
+                  "itemType": {
+                    "type": "string",
+                    "enum": [
+                      "stay",
+                      "restaurant",
+                      "tour",
+                      "destination",
+                      "place",
+                      "flight"
+                    ]
+                  },
+                  "itemId": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Saved"
+          }
+        }
+      }
+    },
+    "/api/wishlists/{id}": {
+      "delete": {
+        "tags": [
+          "Wishlists"
+        ],
+        "summary": "Remove a saved item",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "404": {
+            "description": "Wishlist item not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/wishlists/item/{itemType}/{itemId}": {
+      "delete": {
+        "tags": [
+          "Wishlists"
+        ],
+        "summary": "Remove a saved item by type and item ID",
+        "parameters": [
+          {
+            "name": "itemType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
           }
         }
       }
@@ -4064,104 +4678,6 @@
         }
       }
     },
-    "/api/hotels": {
-      "get": {
-        "tags": [
-          "Stays"
-        ],
-        "security": [],
-        "summary": "Search accommodation (hotels, lodges, resorts, ...)",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          },
-          {
-            "name": "city",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "placeSlug",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "category",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "hotel",
-                "lodge",
-                "resort",
-                "apartment",
-                "villa",
-                "guesthouse",
-                "bnb",
-                "hostel",
-                "campsite",
-                "homestay"
-              ]
-            }
-          },
-          {
-            "name": "minPrice",
-            "in": "query",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "maxPrice",
-            "in": "query",
-            "schema": {
-              "type": "number"
-            }
-          },
-          {
-            "name": "stars",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 5
-            }
-          },
-          {
-            "name": "q",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List"
-          }
-        }
-      }
-    },
     "/api/hotels/{id}": {
       "get": {
         "tags": [
@@ -4192,87 +4708,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/restaurants": {
-      "get": {
-        "tags": [
-          "Restaurants"
-        ],
-        "security": [],
-        "summary": "Search restaurants",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          },
-          {
-            "name": "city",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "cuisine",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "dietary",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "minLevel",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 5
-            }
-          },
-          {
-            "name": "maxLevel",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 5
-            }
-          },
-          {
-            "name": "q",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List"
           }
         }
       }
@@ -4524,82 +4959,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/flights": {
-      "get": {
-        "tags": [
-          "Flights"
-        ],
-        "security": [],
-        "summary": "Search flight offers",
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20
-            }
-          },
-          {
-            "name": "origin",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "destination",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "departureDate",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "name": "cabin",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "economy",
-                "business",
-                "first"
-              ]
-            }
-          },
-          {
-            "name": "maxPrice",
-            "in": "query",
-            "schema": {
-              "type": "number"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "List"
           }
         }
       }

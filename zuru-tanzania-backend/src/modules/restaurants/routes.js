@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const { z } = require('zod');
+const crypto = require('crypto');
 const { query } = require('../../config/db');
 const AppError = require('../../utils/AppError');
 const validate = require('../../middleware/validate');
@@ -47,7 +48,7 @@ router.get('/', optionalAuth, validate({ query: listSchema }), async (req, res) 
   const where = ['is_published = TRUE'];
   if (city) { params.push(`%${city}%`); where.push(`(city ILIKE $${params.length} OR region ILIKE $${params.length})`); }
   if (cuisine) { params.push(`%${cuisine}%`); where.push(`cuisine ILIKE $${params.length}`); }
-  if (dietary) { params.push(`%${dietary}%`); where.push(`$${params.length} = ANY(dietary)`); }
+  if (dietary) { params.push(`%${dietary}%`); where.push(`EXISTS (SELECT 1 FROM unnest(dietary) AS d WHERE d ILIKE $${params.length})`); }
   if (minLevel !== undefined) { params.push(minLevel); where.push(`price_level >= $${params.length}`); }
   if (maxLevel !== undefined) { params.push(maxLevel); where.push(`price_level <= $${params.length}`); }
   if (q) { params.push(`%${q}%`); where.push(`(name ILIKE $${params.length} OR description ILIKE $${params.length} OR features::text ILIKE $${params.length})`); }
@@ -62,6 +63,88 @@ router.get('/', optionalAuth, validate({ query: listSchema }), async (req, res) 
     [...params, limit, offset]
   );
   res.json({ data: rows.map(fmt), meta: pageMeta(req.query, total) });
+});
+
+const reservationSchema = z.object({
+  reservationDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  reservationTime: z.string().regex(/^\d{2}:\d{2}$/),
+  guests: z.number().int().min(1).max(30),
+  specialRequests: z.string().trim().max(1000).optional(),
+});
+
+router.get('/reservations/mine', requireAuth, async (req, res) => {
+  const { rows } = await query(`
+    SELECT r.*, rest.name AS restaurant_name, rest.slug AS restaurant_slug
+    FROM restaurant_reservations r
+    JOIN restaurants rest ON rest.id = r.restaurant_id
+    WHERE r.user_id = $1
+    ORDER BY r.reservation_date DESC, r.reservation_time DESC
+  `, [req.user.id]);
+  res.json({ data: rows.map((r) => ({
+    id: r.id,
+    reference: r.reference,
+    reservationDate: r.reservation_date,
+    reservationTime: r.reservation_time,
+    guests: r.guests,
+    specialRequests: r.special_requests,
+    status: r.status,
+    restaurant: { name: r.restaurant_name, slug: r.restaurant_slug },
+  })) });
+});
+
+router.post('/:id/reservations', requireAuth, validate({ body: reservationSchema }), async (req, res) => {
+  const isUuid = /^[0-9a-f-]{36}$/i.test(req.params.id);
+  const found = await query(
+    `SELECT id FROM restaurants WHERE ${isUuid ? 'id' : 'slug'} = $1 AND is_published`,
+    [req.params.id]
+  );
+  const restaurant = found.rows[0];
+  if (!restaurant) throw AppError.notFound('Restaurant not found');
+  if (req.body.reservationDate < new Date().toISOString().slice(0, 10)) {
+    throw AppError.badRequest('Reservation date cannot be in the past');
+  }
+  const reference = `ZRS-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+  const { rows } = await query(`
+    INSERT INTO restaurant_reservations
+      (reference, user_id, restaurant_id, reservation_date, reservation_time, guests, special_requests)
+    VALUES ($1,$2,$3,$4,$5,$6,$7)
+    RETURNING *
+  `, [
+    reference,
+    req.user.id,
+    restaurant.id,
+    req.body.reservationDate,
+    req.body.reservationTime,
+    req.body.guests,
+    req.body.specialRequests || null,
+  ]);
+  const r = rows[0];
+  res.status(201).json({ data: {
+    id: r.id,
+    reference: r.reference,
+    reservationDate: r.reservation_date,
+    reservationTime: r.reservation_time,
+    guests: r.guests,
+    specialRequests: r.special_requests,
+    status: r.status,
+  } });
+});
+
+router.post('/reservations/:id/cancel', requireAuth, async (req, res) => {
+  const found = await query(
+    'SELECT id, status FROM restaurant_reservations WHERE id = $1 AND user_id = $2',
+    [req.params.id, req.user.id]
+  );
+  const reservation = found.rows[0];
+  if (!reservation) throw AppError.notFound('Reservation not found');
+  if (reservation.status === 'cancelled') throw AppError.conflict('Reservation is already cancelled');
+  if (reservation.status === 'completed') throw AppError.conflict('Completed reservations cannot be cancelled');
+  const updated = await query(
+    `UPDATE restaurant_reservations SET status = 'cancelled', updated_at = now()
+     WHERE id = $1 RETURNING id, status`,
+    [req.params.id]
+  );
+  res.json({ data: updated.rows[0] });
 });
 
 router.get('/:id', optionalAuth, async (req, res) => {

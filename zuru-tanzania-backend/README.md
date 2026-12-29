@@ -20,7 +20,7 @@ docker compose run --rm notify     # drain notification queue once
 
 ## Endpoints (all under `/api`)
 
-**Config** - `GET /config` (public runtime flags: `payments.provider`, `payments.mockCheckoutEnabled`, `ai.enabled`, `ai.configured`, `google.enabled`, `google.clientId`, `uploads.maxMb`, `uploads.publicBaseUrl`)
+**Config** - `GET /config` (public runtime flags: `payments.provider`, `payments.mockCheckoutEnabled`, `ai.enabled`, `ai.configured`, `google.enabled`, `google.clientId`, `flights.provider`, `flights.liveSearchEnabled`, `uploads.maxMb`, `uploads.publicBaseUrl`)
 
 **Auth** - `POST /auth/register`, `/auth/login`, `/auth/google` (Google ID token; 503 until `GOOGLE_CLIENT_ID` is set), `/auth/refresh`, `/auth/logout`, `/auth/logout-all`, `/auth/change-password`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email/send`, `/auth/verify-email`; `GET|PATCH /auth/me` (`name`, `phone`, `avatarUrl`)
 
@@ -48,6 +48,14 @@ docker compose run --rm notify     # drain notification queue once
 
 **Admin** - `GET /admin/stats`, `/admin/users`, `/admin/payments`; `PATCH /admin/users/:id`; `POST /admin/maintenance/expire-bookings`; `GET /ai/seed` (admin content flags)
 
+**Stays** - `GET /hotels`, `/hotels/:idOrSlug`, `/hotels/:idOrSlug/rooms`; authenticated `POST /hotels/reservations`, `GET /hotels/reservations/mine`, `POST /hotels/reservations/:id/cancel`
+
+**Restaurants** - `GET /restaurants`, `/restaurants/:idOrSlug`; authenticated `POST /restaurants/:idOrSlug/reservations`, `GET /restaurants/reservations/mine`, `POST /restaurants/reservations/:id/cancel`
+
+**Flights** - `GET /flights` and `/flights/:id` search provider-fed or seeded inventory. When Amadeus is configured, searches with origin, destination, and departure date use live flight offers; these offers are search-only and are not bookable through Zuru yet.
+
+**Wishlists** - authenticated `GET|POST /wishlists`, `DELETE /wishlists/:id`, `DELETE /wishlists/item/:itemType/:itemId`
+
 **Docs** - `GET /api/openapi.json`, `GET /api/docs` (Swagger UI)
 
 Health check: `GET /health`.
@@ -70,6 +78,10 @@ npm run notify -- --stats   # show notification queue depth
 
 ## Environment
 Key variables: `DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET`, `CORS_ORIGINS`, `PUBLIC_BASE_URL`, `UPLOAD_DIR`, `GOOGLE_CLIENT_ID` (optional; enables `POST /auth/google`).
+
+Google sign-in: set `GOOGLE_CLIENT_ID` in the API and `VITE_GOOGLE_CLIENT_ID` in the frontend build. `POST /api/auth/google` verifies the Google credential, creates or finds the user, and returns Zuru tokens. Without credentials, the endpoint is disabled and the frontend marks Google sign-in unavailable.
+
+Live flight search: create an API app in the [Amadeus for Developers portal](https://developers.amadeus.com/), then set `AMADEUS_CLIENT_ID` and `AMADEUS_CLIENT_SECRET` in the backend `.env`. Use `AMADEUS_ENV=test` while validating; switch to `production` and production credentials only after Amadeus grants production API access. Optionally set `AMADEUS_CURRENCY` (defaults to `TZS`). Credentials remain backend-only. Full searches use three-letter IATA airport codes (for example `DAR` to `ZNZ`) and require a departure date; without configured credentials, the existing seeded catalog remains available.
 
 Mail: `MAIL_TRANSPORT=console|json|smtp`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`.
 

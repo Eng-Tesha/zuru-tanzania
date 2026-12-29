@@ -9,6 +9,9 @@ const LINKS = [
   { to: '/tours', labelKey: 'nav.things_to_do' },
   { to: '/stays', labelKey: 'nav.stays' },
   { to: '/restaurants', labelKey: 'nav.restaurants' },
+  { to: '/destinations', labelKey: 'nav.destinations', fallback: 'Destinations' },
+  { to: '/flights', labelKey: 'nav.flights', fallback: 'Flights' },
+  { to: '/transport', labelKey: 'nav.transport', fallback: 'Transport' },
 ];
 
 const Icon = ({ children, size = 18 }) => (
@@ -70,7 +73,7 @@ const ChevronIcon = ({ open }) => (
 function LanguageCurrencyPanel({ locale, supported, setLocale, t, onNavigate, touch = false }) {
   return (
     <div>
-      <p className="text-label font-semibold uppercase tracking-[0.08em] text-muted">
+      <p className="text-label font-medium text-muted">
         {t('nav.lang_label')}
       </p>
       <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -98,7 +101,7 @@ function LanguageCurrencyPanel({ locale, supported, setLocale, t, onNavigate, to
         })}
       </div>
 
-      <p className="mt-4 text-label font-semibold uppercase tracking-[0.08em] text-muted">
+      <p className="mt-4 text-label font-medium text-muted">
         {t('nav.currency_label')}
       </p>
       <p className="mt-1.5 text-xs leading-relaxed text-muted">{t('nav.currency_note')}</p>
@@ -225,7 +228,7 @@ export default function Navbar() {
   };
 
   const desktopLinkClass = ({ isActive }) =>
-    `relative px-3 py-2 text-sm font-medium transition-colors duration-200 after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-teal after:transition-transform after:duration-200 after:content-[''] ${
+    `relative whitespace-nowrap px-2.5 py-2 text-sm font-medium transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-0.5 after:h-0.5 after:origin-left after:rounded-full after:bg-teal after:transition-transform after:duration-200 after:content-[''] ${
       isActive
         ? 'text-navy after:scale-x-100'
         : 'text-ink/75 after:scale-x-0 hover:text-navy hover:after:scale-x-100'
@@ -256,7 +259,7 @@ export default function Navbar() {
           <nav aria-label={t('nav.main')} className="ml-5 hidden items-center gap-0.5 lg:flex">
             {LINKS.map((link) => (
               <NavLink key={link.to} to={link.to} className={desktopLinkClass}>
-                {t(link.labelKey)}
+                {t(link.labelKey, link.fallback)}
               </NavLink>
             ))}
           </nav>
@@ -318,6 +321,20 @@ export default function Navbar() {
 
           {user ? (
             <>
+              <NavLink
+                to="/saved"
+                className={desktopLinkClass}
+                title={t('nav.saved', 'Saved')}
+              >
+                {t('nav.saved', 'Saved')}
+              </NavLink>
+              <NavLink
+                to="/bookings"
+                className={desktopLinkClass}
+                title={t('nav.bookings', 'My bookings')}
+              >
+                {t('nav.bookings', 'My bookings')}
+              </NavLink>
               <Link
                 to="/profile"
                 aria-label={t('nav.profile')}
@@ -449,6 +466,14 @@ export default function Navbar() {
 
               {user ? (
                 <div className="flex flex-col gap-1">
+                  <Link
+                    to="/saved"
+                    onClick={closeMenu}
+                    className="flex min-h-[48px] items-center rounded-input px-4 text-[15px] font-medium text-charcoal transition-colors duration-200 hover:bg-ivory"
+                  >
+                    {t('nav.saved', 'Saved')}
+                  </Link>
+
                   <Link
                     to="/bookings"
                     onClick={closeMenu}

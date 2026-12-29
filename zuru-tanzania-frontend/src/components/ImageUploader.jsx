@@ -71,7 +71,7 @@ export default function ImageUploader({
   return (
     <div>
       {title && (
-        <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">
+        <span className="mb-1.5 block text-xs font-medium text-muted">
           {title}
         </span>
       )}

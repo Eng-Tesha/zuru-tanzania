@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import api, { apiErrorMessage } from '../api/client.js';
 import { Button, PageLoader } from '../components/ui.jsx';
+import StayReservationForm from '../components/StayReservationForm.jsx';
+import WishlistButton from '../components/WishlistButton.jsx';
 import { tzs, stayCategory } from '../lib/format.js';
 import { useLanguage } from '../lib/i18n.jsx';
 import { cardPhotoSources } from '../data/image.js';
@@ -73,6 +75,7 @@ function StayPhoto({ src, alt, sizes = HERO_SIZES, priority = false, label = tru
 export default function HotelDetail() {
   const { t } = useLanguage();
   const { slug } = useParams();
+  const routeLocation = useLocation();
   const [state, setState] = useState({ slug: null, hotel: null, place: null, notFound: false, error: '' });
 
   useEffect(() => {
@@ -182,21 +185,28 @@ export default function HotelDetail() {
 
       <div className="flex flex-wrap items-center gap-2">
         {hotel.category && (
-          <span className="rounded-full border border-line bg-ivory px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-teal-dark">
+          <span className="rounded-full border border-line bg-ivory px-3 py-1 text-xs font-medium text-teal-dark">
             {category}{hotel.stars > 0 ? ` · ${hotel.stars}★` : ''}
           </span>
         )}
         {hotel.available === true && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal/10 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.1em] text-teal-dark">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-teal/10 px-3 py-1 text-xs font-medium text-teal-dark">
             <span className="h-1.5 w-1.5 rounded-full bg-teal" aria-hidden="true" />
             {t('stay.available')}
           </span>
         )}
       </div>
 
-      <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight text-navy md:text-5xl">
-        {hotel.name}
-      </h1>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight text-navy md:text-5xl">
+            {hotel.name}
+          </h1>
+        </div>
+        <div className="mt-3 shrink-0">
+          <WishlistButton itemType="stay" itemId={hotel.id} />
+        </div>
+      </div>
 
       {fullLocation && (
         <p className="mt-2 flex items-start gap-1.5 text-sm text-muted">
@@ -281,7 +291,7 @@ export default function HotelDetail() {
               <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
                 {details.map(([label, value]) => (
                   <div key={label} className="flex items-start justify-between gap-4 border-b border-line/70 pb-3">
-                    <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">{label}</dt>
+                    <dt className="text-xs font-medium text-muted">{label}</dt>
                     <dd className="text-right text-sm font-semibold text-navy">{value}</dd>
                   </div>
                 ))}
@@ -307,23 +317,23 @@ export default function HotelDetail() {
         </div>
 
         <aside
-          aria-labelledby="stay-booking"
+          aria-labelledby="stay-reservation-title"
           className="order-1 lg:order-2 lg:sticky lg:top-24 lg:self-start"
         >
           <div className="rounded-card border border-line bg-white p-6 shadow-soft">
-            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted">{t('stay.price_per_night')}</p>
+            <p className="text-xs font-medium text-muted">{t('stay.price_per_night')}</p>
             {hasPrice ? (
-              <p className="mt-1.5 font-display text-2xl font-bold text-navy">
+              <p className="text-price mt-1.5 text-2xl font-bold">
                 {tzs(hotel.pricePerNightTzs)}
                 <span className="ml-1.5 font-sans text-sm font-medium text-muted">{t('hotels.per_night')}</span>
               </p>
             ) : (
-              <p className="mt-1.5 font-display text-xl font-bold text-navy">{t('hotels.price_on_request')}</p>
+              <p className="text-price mt-1.5 text-xl">{t('hotels.price_on_request')}</p>
             )}
             <p className="mt-1 text-xs text-muted">{t('nav.currency_note')}</p>
 
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4 text-sm">
-              <span className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">{t('stay.availability')}</span>
+              <span className="text-xs font-medium text-muted">{t('stay.availability')}</span>
               {hotel.available === true ? (
                 <span className="inline-flex items-center gap-1.5 font-semibold text-teal-dark">
                   <span className="h-1.5 w-1.5 rounded-full bg-teal" aria-hidden="true" />
@@ -334,18 +344,11 @@ export default function HotelDetail() {
               )}
             </div>
 
-            <div className="mt-5 border-t border-line pt-5">
-              <h2 id="stay-booking" className="font-display text-lg font-bold text-navy">{t('stay.booking')}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted">{t('stay.booking_note')}</p>
-              <div className="mt-4 grid gap-2.5">
-                <Button as={Link} to="/tours" variant="primary" className="w-full">
-                  {t('stay.browse_tours')}
-                </Button>
-                <Button as={Link} to="/destinations" variant="outline" className="w-full">
-                  {t('stay.browse_destinations')}
-                </Button>
-              </div>
-            </div>
+            <StayReservationForm
+              key={hotel.slug}
+              stay={hotel}
+              draft={routeLocation.state?.stayReservationDraft}
+            />
 
             <Link
               to="/stays"

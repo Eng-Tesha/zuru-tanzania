@@ -22,7 +22,18 @@ const env = {
   corsOrigins: (process.env.CORS_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean),
   google: {
     // Public OAuth client id used to verify Google ID tokens; empty disables Google sign-in.
-    clientId: process.env.GOOGLE_CLIENT_ID || '',
+    clientId: process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '',
+  },
+  flights: {
+    amadeus: {
+      clientId: process.env.AMADEUS_CLIENT_ID || '',
+      clientSecret: process.env.AMADEUS_CLIENT_SECRET || '',
+      env: process.env.AMADEUS_ENV || 'test',
+      currency: process.env.AMADEUS_CURRENCY || 'TZS',
+      baseUrl: process.env.AMADEUS_ENV === 'production'
+        ? 'https://api.amadeus.com'
+        : 'https://test.api.amadeus.com',
+    },
   },
   upload: {
     dir: process.env.UPLOAD_DIR || 'uploads',
@@ -76,5 +87,14 @@ const env = {
 if (isProd && (env.jwt.accessSecret.length < 32 || env.jwt.refreshSecret.length < 32)) {
   throw new Error('JWT secrets must be at least 32 characters in production');
 }
+
+if (Boolean(env.flights.amadeus.clientId) !== Boolean(env.flights.amadeus.clientSecret)) {
+  throw new Error('Set both AMADEUS_CLIENT_ID and AMADEUS_CLIENT_SECRET to enable live flight search');
+}
+if (!['test', 'production'].includes(env.flights.amadeus.env)) {
+  throw new Error('AMADEUS_ENV must be test or production');
+}
+
+env.flights.amadeus.configured = Boolean(env.flights.amadeus.clientId && env.flights.amadeus.clientSecret);
 
 module.exports = env;

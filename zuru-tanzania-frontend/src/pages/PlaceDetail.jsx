@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../api/client';
 import { PageLoader, EmptyState, Badge } from '../components/ui.jsx';
+import WishlistButton from '../components/WishlistButton.jsx';
 import { placeImage } from '../data/image.js';
 import { useLanguage } from '../lib/i18n.jsx';
 
@@ -55,12 +56,17 @@ export default function PlaceDetail() {
         <img src={primaryImage} alt={place.name} className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-14">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={TONE[place.placeType] || 'neutral'}>{t(`places.type_${place.placeType}`, place.placeType.replace(/_/g, ' '))}</Badge>
-            <span className="text-gll text-xs font-bold uppercase tracking-wider">{place.region}</span>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={TONE[place.placeType] || 'neutral'}>{t(`places.type_${place.placeType}`, place.placeType.replace(/_/g, ' '))}</Badge>
+                <span className="text-gll text-xs font-bold uppercase tracking-wider">{place.region}</span>
+              </div>
+              <h1 className="font-display text-white font-bold text-3xl md:text-5xl mt-3">{place.name}</h1>
+              <p className="text-white/70 text-sm mt-2">{place.description}</p>
+            </div>
+            <WishlistButton itemType="place" itemId={place.id} />
           </div>
-          <h1 className="font-display text-white font-bold text-3xl md:text-5xl mt-3">{place.name}</h1>
-          <p className="text-white/70 text-sm mt-2">{place.description}</p>
         </div>
       </div>
 

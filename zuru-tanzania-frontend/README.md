@@ -37,6 +37,10 @@ Public, non-secret flags are fetched at startup from `GET /api/config`:
 - **Booking & payment** — pick a departure, book, pay by mobile money (M-Pesa/Tigo Pesa/Airtel
   Money/HaloPesa), see live payment status (polls while a payment is pending), refresh status on
   non-mock providers, and open hosted checkout URLs when the provider returns one.
+- **Stay reservations** — choose an available room, dates, guests and room count on a stay detail
+  page, see an estimated total, then submit an authenticated reservation (payment is not collected yet).
+- **Restaurant reservations** — request a table by date and time, set party size and add special
+  requests; sign-in returns to the selected restaurant and restores the reservation draft.
 - **AI planner & chat assistant** — day-by-day plans saved to history (`/plan`), and a floating chat
   widget that reports when the AI backend is not configured.
 - **Travel directory** — destinations, places, tours, flights, stays, restaurants, hospitals,

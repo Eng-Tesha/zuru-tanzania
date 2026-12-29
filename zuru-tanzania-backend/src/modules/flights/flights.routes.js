@@ -5,10 +5,11 @@ const AppError = require('../../utils/AppError');
 const validate = require('../../middleware/validate');
 const { requireAuth, requireRole, optionalAuth } = require('../../middleware/auth');
 const { paginationSchema, toOffset, pageMeta } = require('../../utils/pagination');
+const { searchAmadeusFlights } = require('./amadeus.service');
+const env = require('../../config/env');
 
-// Flight offers live in flights_searches (migration 010). In production an
-// OTA/airline connector refreshes that table; the API just reads it, so search
-// behaves identically whether rows came from the demo seed or a live provider.
+// Incomplete searches continue to use the published catalog. A full route/date
+// search uses Amadeus when credentials are configured.
 
 const searchSchema = z.object({
   ...paginationSchema,
@@ -46,6 +47,29 @@ const fmt = (f) => ({
 
 router.get('/', optionalAuth, validate({ query: searchSchema }), async (req, res) => {
   const { origin, destination, departureDate, cabin, maxPrice } = req.query;
+  if (env.flights.amadeus.configured && origin && destination && departureDate) {
+    const liveOrigin = origin.toUpperCase();
+    const liveDestination = destination.toUpperCase();
+    if (!/^[A-Z]{3}$/.test(liveOrigin) || !/^[A-Z]{3}$/.test(liveDestination)) {
+      throw AppError.badRequest('Live flight search requires three-letter IATA airport codes');
+    }
+    const flights = await searchAmadeusFlights({
+      origin: liveOrigin,
+      destination: liveDestination,
+      departureDate,
+      cabin,
+      maxPrice,
+    }, env.flights.amadeus);
+    const { limit, offset } = toOffset(req.query);
+    const data = flights.slice(offset, offset + limit);
+    res.json({
+      data,
+      meta: pageMeta(req.query, flights.length),
+      source: 'amadeus',
+    });
+    return;
+  }
+
   const params = [];
   const where = ['is_published = TRUE', 'is_available = TRUE'];
   if (origin) { params.push(`%${origin}%`); where.push(`(origin ILIKE $${params.length} OR origin_city ILIKE $${params.length})`); }
@@ -63,7 +87,7 @@ router.get('/', optionalAuth, validate({ query: searchSchema }), async (req, res
      LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
     [...params, limit, offset]
   );
-  res.json({ data: rows.map(fmt), meta: pageMeta(req.query, total) });
+  res.json({ data: rows.map(fmt), meta: pageMeta(req.query, total), source: 'catalog' });
 });
 
 router.get('/:id', optionalAuth, async (req, res) => {

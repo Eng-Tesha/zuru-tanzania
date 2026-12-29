@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --color-navy: 18 59 99;
     --color-navy-dark: 12 42 71;
     --color-teal: 50 127 123;
@@ -21,22 +23,62 @@
   }
 
   body {
-    @apply bg-ivory font-sans text-charcoal antialiased;
+    @apply bg-ivory font-sans font-normal text-charcoal antialiased;
+    font-family: var(--font-sans);
     line-height: 1.65;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
   h2,
   h3,
-  h4 {
+  h4,
+  h5,
+  h6 {
     @apply font-display text-heading;
+    font-family: var(--font-display);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-weight: 700;
+  }
+
+  h3,
+  h4 {
+    font-weight: 600;
+  }
+
+  h5,
+  h6 {
+    font-weight: 600;
+    font-size: 1rem;
   }
 
   button,
   input,
   textarea,
   select {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: var(--font-sans);
+  }
+
+  button {
+    font-weight: 600;
+  }
+
+  input,
+  textarea,
+  select {
+    font-weight: 400;
   }
 
   :focus-visible {
@@ -55,13 +97,36 @@
     @apply py-section-sm md:py-section;
   }
 
+  /* Eyebrow: small overline label used above headings. */
   .eyebrow {
     @apply text-label font-semibold uppercase tracking-[0.12em] text-teal;
   }
 
+  /* Heading helpers. Use with text-display-xl, text-h1, text-h2, text-h4. */
+  .heading-hero {
+    @apply font-display font-extrabold text-display-xl text-white;
+  }
+
+  .heading-page {
+    @apply font-display font-bold text-h1 text-heading;
+  }
+
+  .heading-section {
+    @apply font-display font-bold text-h2 text-heading;
+  }
+
+  .heading-sub {
+    @apply font-display font-semibold text-h4 text-heading;
+  }
+
+  /* Price text uses Inter with a firm weight for clear scanning. */
+  .text-price {
+    @apply font-sans font-semibold tabular-nums text-navy;
+  }
+
   /* Buttons — pill shape, 200ms transitions, clear hover and focus states */
   .btn {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-btn px-5 py-3 text-sm font-semibold tracking-wide transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-btn px-5 py-3 font-sans text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-sm {
@@ -94,7 +159,7 @@
 
   /* Forms */
   .label {
-    @apply mb-1.5 block text-label font-semibold uppercase text-muted;
+    @apply mb-1.5 block font-sans text-label font-medium text-muted;
   }
 
   .input {

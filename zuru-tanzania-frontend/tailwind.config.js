@@ -4,21 +4,22 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Playfair Display"', 'Georgia', 'serif'],
+        // Plus Jakarta Sans for headings, Inter for all interface text.
+        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
         ui: ['Inter', 'system-ui', 'sans-serif'],
       },
       fontSize: {
-        // Type scale: major headings, body copy and labels.
-        'display-xl': ['3.5rem', { lineHeight: '1.08', letterSpacing: '-0.02em' }],
-        display: ['2.75rem', { lineHeight: '1.12', letterSpacing: '-0.015em' }],
-        h1: ['2.25rem', { lineHeight: '1.15', letterSpacing: '-0.01em' }],
-        h2: ['1.75rem', { lineHeight: '1.2' }],
-        h3: ['1.375rem', { lineHeight: '1.3' }],
-        h4: ['1.125rem', { lineHeight: '1.4' }],
+        // Type scale: responsive headings via clamp(), fixed body copy and labels.
+        'display-xl': ['clamp(2.6rem, 7.5vw, 4.5rem)', { lineHeight: '1.05', letterSpacing: '-0.025em' }],
+        display: ['clamp(2.1rem, 4.5vw, 3.25rem)', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
+        h1: ['clamp(1.75rem, 3.2vw, 2.25rem)', { lineHeight: '1.18', letterSpacing: '-0.02em' }],
+        h2: ['clamp(1.5rem, 2.4vw, 1.875rem)', { lineHeight: '1.25', letterSpacing: '-0.015em' }],
+        h3: ['clamp(1.125rem, 1.6vw, 1.375rem)', { lineHeight: '1.35', letterSpacing: '-0.01em' }],
+        h4: ['1.0625rem', { lineHeight: '1.45', letterSpacing: '-0.005em' }],
         'body-lg': ['1.0625rem', { lineHeight: '1.7' }],
         body: ['0.9375rem', { lineHeight: '1.65' }],
-        label: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.08em' }],
+        label: ['0.75rem', { lineHeight: '1rem', letterSpacing: '0.02em' }],
       },
       colors: {
         // Brand palette — Modern African Coastal Luxury.
