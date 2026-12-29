@@ -19,6 +19,7 @@ import VerifyEmail from './pages/VerifyEmail.jsx';
 import Profile from './pages/Profile.jsx';
 import MyBookings from './pages/MyBookings.jsx';
 import BookingDetail from './pages/BookingDetail.jsx';
+import SavedItems from './pages/SavedItems.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 import AdminLayout from './pages/admin/AdminLayout.jsx';
@@ -29,6 +30,15 @@ import AdminTourDepartures from './pages/admin/AdminTourDepartures.jsx';
 import AdminBookings from './pages/admin/AdminBookings.jsx';
 import AdminUsers from './pages/admin/AdminUsers.jsx';
 import AdminPayments from './pages/admin/AdminPayments.jsx';
+import AdminPromos from './pages/admin/AdminPromos.jsx';
+import {
+  AdminPlaces,
+  AdminHotels,
+  AdminRestaurants,
+  AdminHospitals,
+  AdminTransport,
+  AdminFlights,
+} from './pages/admin/AdminDirectories.jsx';
 
 // New public pages for AI, safety, offline and language features.
 import SafetyHub from './pages/SafetyHub.jsx';
@@ -74,6 +84,7 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+          <Route path="/saved" element={<ProtectedRoute><SavedItems /></ProtectedRoute>} />
           <Route path="/bookings" element={<ProtectedRoute><MyBookings /></ProtectedRoute>} />
           <Route path="/bookings/:id" element={<ProtectedRoute><BookingDetail /></ProtectedRoute>} />
 
@@ -83,6 +94,13 @@ export default function App() {
             <Route path="tours" element={<AdminTours />} />
             <Route path="tours/:id/departures" element={<AdminTourDepartures />} />
             <Route path="bookings" element={<AdminBookings />} />
+            <Route path="places" element={<AdminPlaces />} />
+            <Route path="stays" element={<AdminHotels />} />
+            <Route path="restaurants" element={<AdminRestaurants />} />
+            <Route path="hospitals" element={<AdminHospitals />} />
+            <Route path="transport" element={<AdminTransport />} />
+            <Route path="flights" element={<AdminFlights />} />
+            <Route path="promos" element={<AdminPromos />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="payments" element={<AdminPayments />} />
           </Route>

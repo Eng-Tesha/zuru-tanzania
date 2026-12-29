@@ -3,12 +3,19 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useLanguage } from '../../lib/i18n.jsx';
 
 const tabs = [
-  { to: '/admin', end: true, labelKey: 'admin.tab_overview' },
-  { to: '/admin/destinations', labelKey: 'admin.tab_destinations' },
-  { to: '/admin/tours', labelKey: 'admin.tab_tours' },
-  { to: '/admin/bookings', labelKey: 'admin.tab_bookings' },
-  { to: '/admin/payments', labelKey: 'admin.tab_payments', adminOnly: true },
-  { to: '/admin/users', labelKey: 'admin.tab_users', adminOnly: true },
+  { to: '/admin', end: true, labelKey: 'admin.tab_overview', fallback: 'Overview' },
+  { to: '/admin/destinations', labelKey: 'admin.tab_destinations', fallback: 'Destinations' },
+  { to: '/admin/tours', labelKey: 'admin.tab_tours', fallback: 'Tours' },
+  { to: '/admin/bookings', labelKey: 'admin.tab_bookings', fallback: 'Bookings' },
+  { to: '/admin/places', labelKey: 'admin.tab_places', fallback: 'Places', adminOnly: true },
+  { to: '/admin/stays', labelKey: 'admin.tab_stays', fallback: 'Stays', adminOnly: true },
+  { to: '/admin/restaurants', labelKey: 'admin.tab_restaurants', fallback: 'Restaurants', adminOnly: true },
+  { to: '/admin/hospitals', labelKey: 'admin.tab_hospitals', fallback: 'Hospitals', adminOnly: true },
+  { to: '/admin/transport', labelKey: 'admin.tab_transport', fallback: 'Transport', adminOnly: true },
+  { to: '/admin/flights', labelKey: 'admin.tab_flights', fallback: 'Flights', adminOnly: true },
+  { to: '/admin/promos', labelKey: 'admin.tab_promos', fallback: 'Promos', adminOnly: true },
+  { to: '/admin/payments', labelKey: 'admin.tab_payments', fallback: 'Payments', adminOnly: true },
+  { to: '/admin/users', labelKey: 'admin.tab_users', fallback: 'Users', adminOnly: true },
 ];
 
 export default function AdminLayout() {
@@ -20,17 +27,17 @@ export default function AdminLayout() {
       <p className="text-sm text-muted mb-6">
         {t('admin.signed_in_as')} {user.name} ({t(`admin.role_${user.role}`, user.role)})
       </p>
-      <div className="flex flex-wrap gap-1 border-b border-line mb-8">
+      <div className="flex overflow-x-auto gap-1 border-b border-line mb-8">
         {tabs.filter((tab) => !tab.adminOnly || user.role === 'admin').map((tab) => (
           <NavLink
             key={tab.to}
             to={tab.to}
             end={tab.end}
             className={({ isActive }) =>
-              `text-sm font-semibold px-4 py-2.5 border-b-2 transition-colors ${isActive ? 'border-gp text-gp' : 'border-transparent text-muted hover:text-ink'}`
+              `whitespace-nowrap text-sm font-semibold px-4 py-2.5 border-b-2 transition-colors ${isActive ? 'border-gp text-gp' : 'border-transparent text-muted hover:text-ink'}`
             }
           >
-            {t(tab.labelKey)}
+            {t(tab.labelKey, tab.fallback)}
           </NavLink>
         ))}
       </div>
