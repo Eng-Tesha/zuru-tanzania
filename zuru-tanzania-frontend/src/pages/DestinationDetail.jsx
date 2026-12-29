@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import api from '../api/client';
 import { TourCard } from './Home.jsx';
 import { PageLoader, EmptyState } from '../components/ui.jsx';
+import WishlistButton from '../components/WishlistButton.jsx';
 import { placeImage } from '../data/image.js';
 import { useLanguage } from '../lib/i18n.jsx';
 
@@ -50,8 +51,13 @@ export default function DestinationDetail() {
         <img src={heroImage} alt={dest.name} className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
         <div className="absolute inset-0 flex flex-col justify-end p-6 md:p-14">
-          <span className="text-gll text-xs font-bold uppercase tracking-wider mb-1">{dest.region}</span>
-          <h1 className="font-display text-white font-bold text-3xl md:text-5xl">{dest.name}</h1>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="text-gll text-xs font-bold uppercase tracking-wider mb-1">{dest.region}</span>
+              <h1 className="font-display text-white font-bold text-3xl md:text-5xl">{dest.name}</h1>
+            </div>
+            <WishlistButton itemType="destination" itemId={dest.id} />
+          </div>
         </div>
       </div>
 

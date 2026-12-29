@@ -4,6 +4,7 @@ import api, { apiErrorMessage } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLanguage } from '../lib/i18n.jsx';
 import { Alert, Badge, Button, EmptyState, Input, PageLoader, Select, Textarea } from '../components/ui.jsx';
+import WishlistButton from '../components/WishlistButton.jsx';
 import { tzs } from '../lib/format.js';
 
 const INITIAL_RESERVATION = {
@@ -222,6 +223,7 @@ export default function Restaurants() {
                       ★ {Number(restaurant.rating).toFixed(1)}
                     </span>
                   )}
+                  <WishlistButton itemType="restaurant" itemId={restaurant.id} variant="icon" className="shrink-0 border-line" />
                 </div>
 
                 {restaurant.description && (
@@ -329,6 +331,9 @@ export default function Restaurants() {
                       {confirmation.reservationDate} · {confirmation.reservationTime} · {confirmation.guests} {t('restaurants.guests').toLowerCase()}
                     </p>
                     <p className="mt-2 text-xs">{t('restaurants.confirmation_note')}</p>
+                    <Link to="/bookings?tab=restaurants" onClick={() => setSelected(null)} className="mt-2 inline-block text-xs font-semibold text-teal-dark underline underline-offset-2">
+                      {t('bookings.view_my_bookings', 'View in My bookings')} →
+                    </Link>
                   </Alert>
                 )}
                 {!user && (

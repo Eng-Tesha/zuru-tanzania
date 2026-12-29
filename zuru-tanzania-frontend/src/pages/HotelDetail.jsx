@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import api, { apiErrorMessage } from '../api/client.js';
 import { Button, PageLoader } from '../components/ui.jsx';
 import StayReservationForm from '../components/StayReservationForm.jsx';
+import WishlistButton from '../components/WishlistButton.jsx';
 import { tzs, stayCategory } from '../lib/format.js';
 import { useLanguage } from '../lib/i18n.jsx';
 import { cardPhotoSources } from '../data/image.js';
@@ -196,9 +197,16 @@ export default function HotelDetail() {
         )}
       </div>
 
-      <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight text-navy md:text-5xl">
-        {hotel.name}
-      </h1>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="mt-3 font-display text-3xl font-bold leading-tight tracking-tight text-navy md:text-5xl">
+            {hotel.name}
+          </h1>
+        </div>
+        <div className="mt-3 shrink-0">
+          <WishlistButton itemType="stay" itemId={hotel.id} />
+        </div>
+      </div>
 
       {fullLocation && (
         <p className="mt-2 flex items-start gap-1.5 text-sm text-muted">

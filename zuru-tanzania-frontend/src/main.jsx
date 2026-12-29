@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { WishlistProvider } from './context/WishlistContext.jsx';
 import { ConfigProvider } from './context/ConfigContext.jsx';
 import { LanguageProvider } from './lib/i18n.jsx';
 import './index.css';
@@ -11,11 +12,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <LanguageProvider>
-          <ConfigProvider>
-            <App />
-          </ConfigProvider>
-        </LanguageProvider>
+        <WishlistProvider>
+          <LanguageProvider>
+            <ConfigProvider>
+              <App />
+            </ConfigProvider>
+          </LanguageProvider>
+        </WishlistProvider>
       </AuthProvider>
     </BrowserRouter>
   </React.StrictMode>

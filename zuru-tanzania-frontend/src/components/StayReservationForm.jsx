@@ -233,6 +233,9 @@ export default function StayReservationForm({ stay, draft }) {
                 {tzs(confirmation.totalTzs)} · {confirmation.checkIn} – {confirmation.checkOut}
               </p>
               <p className="mt-2 text-xs">{t('stay.payment_not_processed')}</p>
+              <Link to="/bookings?tab=stays" className="mt-2 inline-block text-xs font-semibold text-teal-dark underline underline-offset-2">
+                {t('bookings.view_my_bookings', 'View in My bookings')} →
+              </Link>
             </Alert>
           )}
           {!user && (

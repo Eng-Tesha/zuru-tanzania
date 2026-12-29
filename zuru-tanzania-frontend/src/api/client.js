@@ -232,6 +232,69 @@ export const admin = {
   transport: (token) => api.get('/transport', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
 };
 
+export const hotels = {
+  list: (params) => api.get('/hotels', { params }),
+  get: (idOrSlug) => api.get(`/hotels/${idOrSlug}`),
+  rooms: (idOrSlug) => api.get(`/hotels/${idOrSlug}/rooms`),
+  reserve: (payload) => api.post('/hotels/reservations', payload),
+  myReservations: () => api.get('/hotels/reservations/mine'),
+  cancelReservation: (id) => api.post(`/hotels/reservations/${id}/cancel`),
+  create: (payload) => api.post('/hotels', payload),
+  update: (idOrSlug, payload) => api.patch(`/hotels/${idOrSlug}`, payload),
+  delete: (idOrSlug) => api.delete(`/hotels/${idOrSlug}`),
+};
+
+export const restaurants = {
+  list: (params) => api.get('/restaurants', { params }),
+  get: (idOrSlug) => api.get(`/restaurants/${idOrSlug}`),
+  reserve: (idOrSlug, payload) => api.post(`/restaurants/${idOrSlug}/reservations`, payload),
+  myReservations: () => api.get('/restaurants/reservations/mine'),
+  cancelReservation: (id) => api.post(`/restaurants/reservations/${id}/cancel`),
+  create: (payload) => api.post('/restaurants', payload),
+  update: (idOrSlug, payload) => api.patch(`/restaurants/${idOrSlug}`, payload),
+  delete: (idOrSlug) => api.delete(`/restaurants/${idOrSlug}`),
+};
+
+export const places = {
+  list: (params) => api.get('/places', { params }),
+  get: (idOrSlug) => api.get(`/places/${idOrSlug}`),
+  images: (idOrSlug) => api.get(`/places/${idOrSlug}/images`),
+  create: (payload) => api.post('/places', payload),
+  update: (idOrSlug, payload) => api.patch(`/places/${idOrSlug}`, payload),
+  delete: (idOrSlug) => api.delete(`/places/${idOrSlug}`),
+};
+
+export const hospitals = {
+  list: (params) => api.get('/hospitals', { params }),
+  get: (idOrSlug) => api.get(`/hospitals/${idOrSlug}`),
+  create: (payload) => api.post('/hospitals', payload),
+  update: (idOrSlug, payload) => api.patch(`/hospitals/${idOrSlug}`, payload),
+  delete: (idOrSlug) => api.delete(`/hospitals/${idOrSlug}`),
+};
+
+export const transport = {
+  list: (params) => api.get('/transport', { params }),
+  get: (id) => api.get(`/transport/${id}`),
+  create: (payload) => api.post('/transport', payload),
+  update: (id, payload) => api.patch(`/transport/${id}`, payload),
+  delete: (id) => api.delete(`/transport/${id}`),
+};
+
+export const flights = {
+  list: (params) => api.get('/flights', { params }),
+  get: (id) => api.get(`/flights/${id}`),
+  create: (payload) => api.post('/flights', payload),
+  update: (id, payload) => api.patch(`/flights/${id}`, payload),
+  delete: (id) => api.delete(`/flights/${id}`),
+};
+
+export const wishlists = {
+  list: () => api.get('/wishlists'),
+  add: ({ itemType, itemId }) => api.post('/wishlists', { itemType, itemId }),
+  remove: (id) => api.delete(`/wishlists/${id}`),
+  removeItem: (itemType, itemId) => api.delete(`/wishlists/item/${itemType}/${itemId}`),
+};
+
 export const chat = {
   send: (payload) => api.post('/chat', payload),
   conversations: () => api.get('/chat/conversations'),
