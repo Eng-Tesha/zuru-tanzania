@@ -22,7 +22,10 @@ export default function Login() {
   const notice = location.state?.message;
   const googleReady = Boolean(config?.google?.enabled && config?.google?.clientId);
 
-  const goBack = () => navigate(location.state?.from?.pathname || '/');
+  const goBack = () => navigate(
+    location.state?.from?.pathname || '/',
+    { state: location.state?.from?.state || null }
+  );
 
   const submit = async (e) => {
     e.preventDefault();

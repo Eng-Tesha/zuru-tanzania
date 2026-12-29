@@ -169,7 +169,7 @@ export const bookings = {
   get: (id) => api.get(`/bookings/${id}`),
   updateTravellers: (id, payload, token) => api.put(`/bookings/${id}/travellers`, payload, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
   cancel: (id) => api.post(`/bookings/${id}/cancel`),
-  complete: (id, token) => api.post(`/bookings/${id}/complete`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+  complete: (id, token) => api.post(`/bookings/${id}/complete`, {}, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
   managed: (params) => api.get('/bookings/managed', { params }),
 };
 
@@ -189,7 +189,7 @@ export const payments = {
 };
 
 export const promos = {
-  list: (params, token) => api.get('/promos', { params }, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
+  list: (params, token) => api.get('/promos', { params, ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) }),
   validate: (payload) => api.post('/promos/validate', payload),
   create: (payload, token) => api.post('/promos', payload, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
   update: (id, payload, token) => api.patch(`/promos/${id}`, payload, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
@@ -225,11 +225,11 @@ export const admin = {
   payments: (params, token) => api.get('/admin/payments', { params }, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
   updateUser: (id, payload, token) => api.patch(`/admin/users/${id}`, payload, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
   expireBookings: (token) => api.post('/admin/maintenance/expire-bookings', {}, { headers: token ? { Authorization: `Bearer ${token}` } : {} }),
-  flights: (token) => api.get('/admin/flights', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
-  hotels: (token) => api.get('/admin/hotels', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
-  restaurants: (token) => api.get('/admin/restaurants', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
-  hospitals: (token) => api.get('/admin/hospitals', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
-  transport: (token) => api.get('/admin/transport', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  flights: (token) => api.get('/flights', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  hotels: (token) => api.get('/hotels', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  restaurants: (token) => api.get('/restaurants', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  hospitals: (token) => api.get('/hospitals', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
+  transport: (token) => api.get('/transport', token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
 };
 
 export const chat = {

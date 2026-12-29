@@ -184,7 +184,7 @@ function DestCard({ d }) {
         )}
       </div>
       <div className="flex flex-1 flex-col p-4 md:p-5">
-        <h3 className="font-display text-lg font-bold leading-snug text-navy md:text-xl">{d.name}</h3>
+        <h3 className="font-display text-lg font-semibold leading-snug tracking-tight text-navy md:text-xl">{d.name}</h3>
         {d.description && (
           <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{d.description}</p>
         )}
@@ -301,7 +301,7 @@ function HotelCard({ h }) {
         {location && (
           <p className="text-[0.65rem] font-semibold uppercase tracking-[0.12em] text-teal">{location}</p>
         )}
-        <h3 className="mt-1 font-display text-lg font-bold leading-snug text-navy md:text-xl">{h.name}</h3>
+        <h3 className="mt-1 font-display text-lg font-semibold leading-snug tracking-tight text-navy md:text-xl">{h.name}</h3>
         {hasRating && (
           <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted">
             <StarIcon className="h-3.5 w-3.5 text-sand-dark" />
@@ -317,7 +317,7 @@ function HotelCard({ h }) {
           <div>
             {hasPrice ? (
               <>
-                <span className="block text-sm font-bold text-navy md:text-base">{tzs(h.pricePerNightTzs)}</span>
+                <span className="text-price block text-sm font-bold md:text-base">{tzs(h.pricePerNightTzs)}</span>
                 <span className="text-[0.7rem] text-muted">{t('hotels.per_night')}</span>
               </>
             ) : (
@@ -368,6 +368,7 @@ export default function Home() {
   const [restaurants, setRestaurants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [searchCategory, setSearchCategory] = useState('Experiences');
   const [activeVideo, setActiveVideo] = useState(0);
   const videoRefs = useRef([]);
   const navigate = useNavigate();
@@ -417,7 +418,15 @@ export default function Home() {
 
   const onSearch = (e) => {
     e.preventDefault();
-    navigate(search.trim() ? `/tours?q=${encodeURIComponent(search.trim())}` : '/tours');
+    const destinations = {
+      Stays: '/stays',
+      Flights: '/flights',
+      Experiences: '/tours',
+      Restaurants: '/restaurants',
+      Transport: '/transport',
+    };
+    const route = destinations[searchCategory] || '/tours';
+    navigate(search.trim() && route !== '/flights' ? `${route}?q=${encodeURIComponent(search.trim())}` : route);
   };
 
   return (
@@ -477,6 +486,19 @@ export default function Home() {
             role="search"
             className="fade-up flex w-full max-w-[600px] flex-col gap-2 rounded-card border border-white/25 bg-ivory/95 p-2 shadow-card backdrop-blur-md transition-shadow focus-within:ring-2 focus-within:ring-teal/40 sm:flex-row sm:items-center"
           >
+            <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-line sm:border-b-0 sm:border-r">
+              {['Stays', 'Flights', 'Experiences', 'Restaurants', 'Transport'].map((category) => (
+                <button
+                  type="button"
+                  key={category}
+                  onClick={() => setSearchCategory(category)}
+                  aria-pressed={searchCategory === category}
+                  className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${searchCategory === category ? 'bg-navy text-white' : 'text-muted hover:bg-white'}`}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
             <div className="flex min-w-0 flex-1 items-center gap-1">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="ml-2 h-5 w-5 shrink-0 text-teal" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
@@ -485,9 +507,9 @@ export default function Home() {
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                aria-label={t('home.search_placeholder')}
+                aria-label={`${searchCategory}: ${t('home.search_placeholder')}`}
                 className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm font-medium text-charcoal outline-none placeholder:text-muted/80"
-                placeholder={t('home.search_placeholder')}
+                placeholder={searchCategory === 'Flights' ? 'Search routes and airports' : `${t('home.search_placeholder')} · ${searchCategory}`}
               />
             </div>
             <Button type="submit" variant="secondary" className="w-full shrink-0 sm:w-auto">{t('home.search_cta')}</Button>

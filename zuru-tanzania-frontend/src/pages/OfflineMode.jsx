@@ -56,8 +56,7 @@ export default function OfflineMode() {
     <div>
       <section className="px-6 md:px-14 pt-14 pb-10">
         <div className="max-w-4xl mx-auto">
-          <h1 className="font-display font-bold text-3xl md:text-4xl leading-tight mb-3">{t('offline.title')}</h1>
-          <div className="relative rounded-2xl overflow-hidden bg-[#0f172a] shadow-sm">
+          <div className="relative rounded-2xl overflow-hidden bg-[#0f172a] shadow-sm mb-6">
             <img src={offlineImg} alt={t('offline.alt')} className="w-full h-[280px] object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/70 to-transparent" />
             <div className="absolute inset-0 px-6 md:px-14 pt-16 pb-8 text-white">

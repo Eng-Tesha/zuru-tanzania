@@ -3,7 +3,7 @@ const inputBase =
   'w-full rounded-input border bg-white px-4 py-3 text-sm text-charcoal outline-none transition-all duration-200 placeholder:text-muted/60 hover:border-sand-dark focus:border-teal focus:ring-2 focus:ring-teal/20';
 const inputTone = (error) =>
   error ? 'border-red-400 focus:border-red-500 focus:ring-red-500/20' : 'border-line';
-const labelClass = 'mb-1.5 block text-label font-semibold uppercase tracking-[0.08em] text-muted';
+const labelClass = 'mb-1.5 block text-label font-medium text-muted';
 
 export function Button({ as: Comp = 'button', children, variant = 'primary', size = 'md', className = '', ...props }) {
   const base = 'inline-flex items-center justify-center gap-2 font-semibold rounded-btn transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
@@ -92,7 +92,7 @@ export function Badge({ children, tone = 'neutral' }) {
     accent: 'bg-indigo-50 text-indigo-700',
     info: 'bg-sky-50 text-sky-700',
   };
-  return <span className={`text-[0.65rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${tones[tone] || tones.neutral}`}>{children}</span>;
+  return <span className={`text-[0.7rem] font-semibold tracking-wide px-2 py-0.5 rounded-full ${tones[tone] || tones.neutral}`}>{children}</span>;
 }
 
 export function Spinner({ className = '' }) {
@@ -113,7 +113,7 @@ export function Alert({ children, tone = 'error' }) {
 export function EmptyState({ title, hint }) {
   return (
     <div className="text-center py-16 text-muted">
-      <p className="font-display text-lg font-semibold text-heading mb-1">{title}</p>
+      <p className="font-display text-lg font-semibold tracking-tight text-heading mb-1">{title}</p>
       {hint && <p className="text-sm">{hint}</p>}
     </div>
   );

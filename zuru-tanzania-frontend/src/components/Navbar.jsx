@@ -9,6 +9,9 @@ const LINKS = [
   { to: '/tours', labelKey: 'nav.things_to_do' },
   { to: '/stays', labelKey: 'nav.stays' },
   { to: '/restaurants', labelKey: 'nav.restaurants' },
+  { to: '/destinations', label: 'Destinations' },
+  { to: '/flights', label: 'Flights' },
+  { to: '/transport', label: 'Transport' },
 ];
 
 const Icon = ({ children, size = 18 }) => (
@@ -70,7 +73,7 @@ const ChevronIcon = ({ open }) => (
 function LanguageCurrencyPanel({ locale, supported, setLocale, t, onNavigate, touch = false }) {
   return (
     <div>
-      <p className="text-label font-semibold uppercase tracking-[0.08em] text-muted">
+      <p className="text-label font-medium text-muted">
         {t('nav.lang_label')}
       </p>
       <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -98,7 +101,7 @@ function LanguageCurrencyPanel({ locale, supported, setLocale, t, onNavigate, to
         })}
       </div>
 
-      <p className="mt-4 text-label font-semibold uppercase tracking-[0.08em] text-muted">
+      <p className="mt-4 text-label font-medium text-muted">
         {t('nav.currency_label')}
       </p>
       <p className="mt-1.5 text-xs leading-relaxed text-muted">{t('nav.currency_note')}</p>

@@ -124,7 +124,7 @@ export default function AdminTours() {
         )}
         <Input label={t('admin.title')} required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
         <label className="block">
-          <span className="block text-xs font-semibold text-muted uppercase tracking-wide mb-1.5">{t('admin.description')}</span>
+          <span className="block mb-1.5 text-xs font-medium text-muted">{t('admin.description')}</span>
           <textarea rows={3} className="w-full border border-line rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-gp" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </label>
         <Input label={t('admin.cover_url')} value={form.coverImage} onChange={(e) => setForm({ ...form, coverImage: e.target.value })} />
